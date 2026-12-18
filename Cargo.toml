@@ -20,4 +20,6 @@ todo = "deny"
 unwrap_used = "warn"
 
 [workspace.dependencies]
+portolan-syntax = { path = "crates/portolan-syntax" }
+clap = { version = "4.6", features = ["derive"] }
 proptest = "1.12"

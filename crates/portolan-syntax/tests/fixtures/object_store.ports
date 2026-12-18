@@ -1,0 +1,64 @@
+package shop.storage@1;
+
+/// An object's name inside its bucket. Never a user's file name; that would be `personal`.
+type ObjectKey = string @len(1..1024) @pattern("^[A-Za-z0-9/_.-]+$") @class(id);
+type ETag = string @len(1..128) @class(id);
+
+record ObjectMeta { key: ObjectKey, size: u64 @unit("By") @class(count), etag: ETag, }
+
+enum PutError {
+  PreconditionFailed @final,
+  TooLarge { max: u64 @class(count) } @final,
+  Unavailable @retryable,
+}
+enum GetError { NotFound @final, Unavailable @retryable, }
+enum Direction { In, Out, }
+enum Consistency { Strong, Eventual, }
+
+/// Durable blobs addressed by key.
+port object-store@1 @fails_closed {
+  @idempotent(by: key, if_match) @durability(ack: durable) @timeout(30s)
+  fn put(key: ObjectKey, body: stream<bytes> @class(content), if_match: option<ETag>) -> ETag ! PutError;
+  @readonly @timeout(5s)
+  fn head(key: ObjectKey) -> ObjectMeta ! GetError;
+  @readonly @ordering(per: none) @timeout(10s)
+  fn list(prefix: ObjectKey, cursor: option<string @class(id)>) -> list<ObjectMeta> ! GetError;
+  @delivery(at_least_once) hook on_alarm(now: u64 @unit("ms") @class(count));
+
+  facts { max_object_bytes: u64 @class(count), consistency: Consistency @class(enum), }
+  semantics {
+    read_after_write: put then get returns the new body;
+    conditional_put: if_match mismatch yields PreconditionFailed, or estimated=true;
+  }
+  observe {
+    metric shop.object_store.transferred: counter<By> { direction: Direction };
+    saturation shop.object_store.stored: gauge<By>;
+    metric shop.object_store.sockets: updown<{socket}>;
+    span port.object-store.put attrs [shop.object_store.key];
+    log shop.object_store.{started,exited} fields [error.type];
+  }
+  health { probe: head("__portolan/probe"); degraded_when: put_p95 > binding.require.put_p95; }
+  suite "ports/suites/object-store" { runner: "cargo", manifest: "cases.json" }
+}
+
+adapter minio implements object-store@1 {
+  lang: rust; module: "crates/storage-adapter-s3"; vendor: minio;
+  params { endpoint: string @class(host), bucket: string @class(enum), }
+  secrets { S3_ACCESS_KEY @class(secret), S3_SECRET_KEY @class(secret), }
+  facts { max_object_bytes = 5000000000000, consistency = strong, }
+  provides { csp_connect = ["https://*.{apex}"]; }
+}
+
+/// One host type serving two ports.
+adapter composite implements object-store@1, object-store@2 { lang: rust; module: "crates/store"; vendor: none; members; }
+
+profile sections { environment: Environment, }
+
+profile rules {
+  require every port;
+  distinct values;
+  binding.criticality in [critical, degradable, optional];
+  binding.criticality == critical and not port.static implies binding.slo;
+  environment.billing == false implies ports.billing.adapter in [none, fake];
+  (binding.slo.objective >= 0.9999) or not binding.slo;
+}

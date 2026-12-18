@@ -21,3 +21,10 @@ path = "fuzz_targets/lex.rs"
 test = false
 doc = false
 bench = false
+
+[[bin]]
+name = "parse_fmt"
+path = "fuzz_targets/parse_fmt.rs"
+test = false
+doc = false
+bench = false
