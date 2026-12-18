@@ -156,6 +156,7 @@ generated from the same metric declarations.
   vars of a hand-written `deploy/wrangler.toml`. The self-test covers all 60 codes.
 
 **Evidence**
+- CI: [run 50326013625](https://github.com/Avarok-Cybersecurity/portolan/actions/runs/50326013625), green on the first run.
 - 6 render tests over the example, including the design's own check: hand-editing a rendered key
   fails `render --check`, pointing at that key's mapping line. One profile change (the apex)
   is reported in all four outputs that use it, and in no others.
