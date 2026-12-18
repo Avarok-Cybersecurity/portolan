@@ -1,0 +1,30 @@
+package shop.common@1;
+
+/// A tenant's reference in telemetry: an HMAC of its id, never the id itself.
+type TenantRef = string @len(16..64) @class(id);
+/// A customer's account id. Operators may hide it from telemetry per profile.
+type AccountId = u64 @class(id) @hideable;
+/// A client's network address. Personal data: only in telemetry when its type is hideable.
+type ClientIp = string @len(2..64) @class(personal) @hideable;
+type Hostname = string @len(1..253) @pattern("^[a-z0-9.-]+$") @class(host) @deployment;
+
+enum Direction { In, Out, }
+enum Consistency { Strong, Eventual, }
+
+/// The environment every profile describes.
+record Environment {
+  /// The apex domain the deployment serves; every public host derives from it.
+  apex: Hostname,
+  billing: bool @class(enum),
+  indexed: bool @class(enum),
+}
+
+profile sections { environment: Environment, }
+
+profile rules {
+  require every port;
+  distinct values;
+  binding.criticality == critical and not port.static implies binding.slo;
+  binding.slo implies binding.slo.objective >= 0.9999 or profile.name != production;
+  environment.billing == false implies ports.payments.adapter in [fake];
+}

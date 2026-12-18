@@ -1,0 +1,29 @@
+package shop.payments@1;
+
+use shop.common.{AccountId, TenantRef};
+
+type PlanId = string @len(1..32) @class(enum);
+type Url = string @len(1..2048) @class(id);
+
+enum PaymentError { Declined @final, Unavailable @retryable, }
+
+/// Taking money for a plan. Nothing here names a payment provider.
+port payments@1 {
+  @idempotent(by: account, plan) @timeout(10s)
+  fn checkout(tenant: TenantRef, account: AccountId, plan: PlanId) -> Url ! PaymentError;
+  @delivery(at_least_once) @ordering(per: account)
+  hook on_paid(account: AccountId, plan: PlanId);
+
+  observe { span port.payments.checkout attrs [shop.account]; }
+  suite "suites/payments" { runner: "cargo", manifest: "cases.json" }
+}
+
+adapter stripe implements payments@1 {
+  lang: ts; module: "web/adapters/stripe"; vendor: stripe;
+  params { portal: string @class(id) @deployment, }
+  secrets { STRIPE_SECRET_KEY @class(secret), STRIPE_WEBHOOK_SECRET @class(secret), }
+}
+
+adapter fake implements payments@1 {
+  lang: ts; module: "web/adapters/fake-payments"; vendor: none;
+}

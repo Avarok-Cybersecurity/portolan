@@ -1,0 +1,1035 @@
+{
+  "$defs": {
+    "binding.edge": {
+      "description": "A low-latency datagram edge. Clients keep a working fallback connection while it is used.",
+      "oneOf": [
+        {
+          "additionalProperties": false,
+          "properties": {
+            "adapter": {
+              "const": "vps-relay",
+              "description": "One host type serves both ports: the relay hosts also run the edge."
+            },
+            "criticality": {
+              "$ref": "#/$defs/criticality"
+            },
+            "params": {
+              "additionalProperties": false,
+              "properties": {
+                "hosts": {
+                  "items": {
+                    "$ref": "#/$defs/shop.common.Hostname"
+                  },
+                  "type": "array"
+                },
+                "ssh_user": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "hosts",
+                "ssh_user"
+              ],
+              "type": "object"
+            },
+            "readiness": {
+              "$ref": "#/$defs/readiness"
+            },
+            "require": {
+              "additionalProperties": false,
+              "properties": {
+                "assign": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "timeout": {
+                      "pattern": "^[0-9]+(ms|s|m|h|d)$",
+                      "type": "string"
+                    }
+                  },
+                  "type": "object"
+                }
+              },
+              "type": "object"
+            },
+            "secrets": {
+              "items": {
+                "anyOf": [
+                  {
+                    "enum": [
+                      "RELAY_SHARED_SECRET"
+                    ]
+                  },
+                  {
+                    "additionalProperties": false,
+                    "properties": {
+                      "name": {
+                        "enum": []
+                      },
+                      "required": {
+                        "const": false
+                      }
+                    },
+                    "required": [
+                      "name",
+                      "required"
+                    ],
+                    "type": "object"
+                  }
+                ]
+              },
+              "maxItems": 1,
+              "minItems": 1,
+              "type": "array",
+              "uniqueItems": true
+            },
+            "slo": {
+              "$ref": "#/$defs/slo"
+            }
+          },
+          "required": [
+            "adapter",
+            "criticality",
+            "params",
+            "secrets"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "properties": {
+            "adapter": {
+              "const": "vps-relay",
+              "description": "One host type serves both ports: the relay hosts also run the edge."
+            },
+            "criticality": {
+              "$ref": "#/$defs/criticality"
+            },
+            "readiness": {
+              "$ref": "#/$defs/readiness"
+            },
+            "require": {
+              "additionalProperties": false,
+              "properties": {
+                "assign": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "timeout": {
+                      "pattern": "^[0-9]+(ms|s|m|h|d)$",
+                      "type": "string"
+                    }
+                  },
+                  "type": "object"
+                }
+              },
+              "type": "object"
+            },
+            "shares": {
+              "enum": [
+                "relay"
+              ]
+            },
+            "slo": {
+              "$ref": "#/$defs/slo"
+            }
+          },
+          "required": [
+            "adapter",
+            "criticality",
+            "shares"
+          ],
+          "type": "object"
+        }
+      ]
+    },
+    "binding.object-store": {
+      "description": "Durable blobs addressed by key. Any backing store that passes this port's suite may serve it.",
+      "oneOf": [
+        {
+          "additionalProperties": false,
+          "properties": {
+            "adapter": {
+              "const": "local-disk"
+            },
+            "criticality": {
+              "$ref": "#/$defs/criticality"
+            },
+            "params": {
+              "additionalProperties": false,
+              "properties": {
+                "root": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "root"
+              ],
+              "type": "object"
+            },
+            "readiness": {
+              "$ref": "#/$defs/readiness"
+            },
+            "require": {
+              "additionalProperties": false,
+              "properties": {
+                "delete": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "timeout": {
+                      "pattern": "^[0-9]+(ms|s|m|h|d)$",
+                      "type": "string"
+                    }
+                  },
+                  "type": "object"
+                },
+                "get": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "timeout": {
+                      "pattern": "^[0-9]+(ms|s|m|h|d)$",
+                      "type": "string"
+                    }
+                  },
+                  "type": "object"
+                },
+                "head": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "timeout": {
+                      "pattern": "^[0-9]+(ms|s|m|h|d)$",
+                      "type": "string"
+                    }
+                  },
+                  "type": "object"
+                },
+                "put": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "timeout": {
+                      "pattern": "^[0-9]+(ms|s|m|h|d)$",
+                      "type": "string"
+                    }
+                  },
+                  "type": "object"
+                }
+              },
+              "type": "object"
+            },
+            "slo": {
+              "$ref": "#/$defs/slo"
+            }
+          },
+          "required": [
+            "adapter",
+            "criticality",
+            "params"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "properties": {
+            "adapter": {
+              "const": "replicated",
+              "description": "Writes to every member, reads from the first that answers."
+            },
+            "criticality": {
+              "$ref": "#/$defs/criticality"
+            },
+            "members": {
+              "items": {
+                "enum": [
+                  "local-disk",
+                  "s3"
+                ]
+              },
+              "minItems": 1,
+              "type": "array"
+            },
+            "readiness": {
+              "$ref": "#/$defs/readiness"
+            },
+            "require": {
+              "additionalProperties": false,
+              "properties": {
+                "delete": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "timeout": {
+                      "pattern": "^[0-9]+(ms|s|m|h|d)$",
+                      "type": "string"
+                    }
+                  },
+                  "type": "object"
+                },
+                "get": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "timeout": {
+                      "pattern": "^[0-9]+(ms|s|m|h|d)$",
+                      "type": "string"
+                    }
+                  },
+                  "type": "object"
+                },
+                "head": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "timeout": {
+                      "pattern": "^[0-9]+(ms|s|m|h|d)$",
+                      "type": "string"
+                    }
+                  },
+                  "type": "object"
+                },
+                "put": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "timeout": {
+                      "pattern": "^[0-9]+(ms|s|m|h|d)$",
+                      "type": "string"
+                    }
+                  },
+                  "type": "object"
+                }
+              },
+              "type": "object"
+            },
+            "slo": {
+              "$ref": "#/$defs/slo"
+            }
+          },
+          "required": [
+            "adapter",
+            "criticality",
+            "members"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "properties": {
+            "adapter": {
+              "const": "s3"
+            },
+            "criticality": {
+              "$ref": "#/$defs/criticality"
+            },
+            "params": {
+              "additionalProperties": false,
+              "properties": {
+                "bucket": {
+                  "type": "string"
+                },
+                "region": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "region",
+                "bucket"
+              ],
+              "type": "object"
+            },
+            "readiness": {
+              "$ref": "#/$defs/readiness"
+            },
+            "require": {
+              "additionalProperties": false,
+              "properties": {
+                "delete": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "timeout": {
+                      "pattern": "^[0-9]+(ms|s|m|h|d)$",
+                      "type": "string"
+                    }
+                  },
+                  "type": "object"
+                },
+                "get": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "timeout": {
+                      "pattern": "^[0-9]+(ms|s|m|h|d)$",
+                      "type": "string"
+                    }
+                  },
+                  "type": "object"
+                },
+                "head": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "timeout": {
+                      "pattern": "^[0-9]+(ms|s|m|h|d)$",
+                      "type": "string"
+                    }
+                  },
+                  "type": "object"
+                },
+                "put": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "timeout": {
+                      "pattern": "^[0-9]+(ms|s|m|h|d)$",
+                      "type": "string"
+                    }
+                  },
+                  "type": "object"
+                }
+              },
+              "type": "object"
+            },
+            "secrets": {
+              "items": {
+                "anyOf": [
+                  {
+                    "enum": [
+                      "S3_ACCESS_KEY",
+                      "S3_SECRET_KEY"
+                    ]
+                  },
+                  {
+                    "additionalProperties": false,
+                    "properties": {
+                      "name": {
+                        "enum": []
+                      },
+                      "required": {
+                        "const": false
+                      }
+                    },
+                    "required": [
+                      "name",
+                      "required"
+                    ],
+                    "type": "object"
+                  }
+                ]
+              },
+              "maxItems": 2,
+              "minItems": 2,
+              "type": "array",
+              "uniqueItems": true
+            },
+            "slo": {
+              "$ref": "#/$defs/slo"
+            }
+          },
+          "required": [
+            "adapter",
+            "criticality",
+            "params",
+            "secrets"
+          ],
+          "type": "object"
+        }
+      ]
+    },
+    "binding.payments": {
+      "description": "Taking money for a plan. Nothing here names a payment provider.",
+      "oneOf": [
+        {
+          "additionalProperties": false,
+          "properties": {
+            "adapter": {
+              "const": "fake"
+            },
+            "criticality": {
+              "$ref": "#/$defs/criticality"
+            },
+            "readiness": {
+              "$ref": "#/$defs/readiness"
+            },
+            "require": {
+              "additionalProperties": false,
+              "properties": {
+                "checkout": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "timeout": {
+                      "pattern": "^[0-9]+(ms|s|m|h|d)$",
+                      "type": "string"
+                    }
+                  },
+                  "type": "object"
+                }
+              },
+              "type": "object"
+            },
+            "slo": {
+              "$ref": "#/$defs/slo"
+            }
+          },
+          "required": [
+            "adapter",
+            "criticality"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "properties": {
+            "adapter": {
+              "const": "stripe"
+            },
+            "criticality": {
+              "$ref": "#/$defs/criticality"
+            },
+            "params": {
+              "additionalProperties": false,
+              "properties": {
+                "portal": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "portal"
+              ],
+              "type": "object"
+            },
+            "readiness": {
+              "$ref": "#/$defs/readiness"
+            },
+            "require": {
+              "additionalProperties": false,
+              "properties": {
+                "checkout": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "timeout": {
+                      "pattern": "^[0-9]+(ms|s|m|h|d)$",
+                      "type": "string"
+                    }
+                  },
+                  "type": "object"
+                }
+              },
+              "type": "object"
+            },
+            "secrets": {
+              "items": {
+                "anyOf": [
+                  {
+                    "enum": [
+                      "STRIPE_SECRET_KEY",
+                      "STRIPE_WEBHOOK_SECRET"
+                    ]
+                  },
+                  {
+                    "additionalProperties": false,
+                    "properties": {
+                      "name": {
+                        "enum": []
+                      },
+                      "required": {
+                        "const": false
+                      }
+                    },
+                    "required": [
+                      "name",
+                      "required"
+                    ],
+                    "type": "object"
+                  }
+                ]
+              },
+              "maxItems": 2,
+              "minItems": 2,
+              "type": "array",
+              "uniqueItems": true
+            },
+            "slo": {
+              "$ref": "#/$defs/slo"
+            }
+          },
+          "required": [
+            "adapter",
+            "criticality",
+            "params",
+            "secrets"
+          ],
+          "type": "object"
+        }
+      ]
+    },
+    "binding.relay": {
+      "description": "Media relays for clients that cannot connect directly.",
+      "oneOf": [
+        {
+          "additionalProperties": false,
+          "properties": {
+            "adapter": {
+              "const": "managed-relay"
+            },
+            "criticality": {
+              "$ref": "#/$defs/criticality"
+            },
+            "readiness": {
+              "$ref": "#/$defs/readiness"
+            },
+            "require": {
+              "additionalProperties": false,
+              "properties": {
+                "mint": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "timeout": {
+                      "pattern": "^[0-9]+(ms|s|m|h|d)$",
+                      "type": "string"
+                    }
+                  },
+                  "type": "object"
+                }
+              },
+              "type": "object"
+            },
+            "secrets": {
+              "items": {
+                "anyOf": [
+                  {
+                    "enum": [
+                      "RELAY_API_TOKEN"
+                    ]
+                  },
+                  {
+                    "additionalProperties": false,
+                    "properties": {
+                      "name": {
+                        "enum": []
+                      },
+                      "required": {
+                        "const": false
+                      }
+                    },
+                    "required": [
+                      "name",
+                      "required"
+                    ],
+                    "type": "object"
+                  }
+                ]
+              },
+              "maxItems": 1,
+              "minItems": 1,
+              "type": "array",
+              "uniqueItems": true
+            },
+            "slo": {
+              "$ref": "#/$defs/slo"
+            }
+          },
+          "required": [
+            "adapter",
+            "criticality",
+            "secrets"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "properties": {
+            "adapter": {
+              "const": "vps-relay",
+              "description": "One host type serves both ports: the relay hosts also run the edge."
+            },
+            "criticality": {
+              "$ref": "#/$defs/criticality"
+            },
+            "params": {
+              "additionalProperties": false,
+              "properties": {
+                "hosts": {
+                  "items": {
+                    "$ref": "#/$defs/shop.common.Hostname"
+                  },
+                  "type": "array"
+                },
+                "ssh_user": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "hosts",
+                "ssh_user"
+              ],
+              "type": "object"
+            },
+            "readiness": {
+              "$ref": "#/$defs/readiness"
+            },
+            "require": {
+              "additionalProperties": false,
+              "properties": {
+                "mint": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "timeout": {
+                      "pattern": "^[0-9]+(ms|s|m|h|d)$",
+                      "type": "string"
+                    }
+                  },
+                  "type": "object"
+                }
+              },
+              "type": "object"
+            },
+            "secrets": {
+              "items": {
+                "anyOf": [
+                  {
+                    "enum": [
+                      "RELAY_SHARED_SECRET"
+                    ]
+                  },
+                  {
+                    "additionalProperties": false,
+                    "properties": {
+                      "name": {
+                        "enum": []
+                      },
+                      "required": {
+                        "const": false
+                      }
+                    },
+                    "required": [
+                      "name",
+                      "required"
+                    ],
+                    "type": "object"
+                  }
+                ]
+              },
+              "maxItems": 1,
+              "minItems": 1,
+              "type": "array",
+              "uniqueItems": true
+            },
+            "slo": {
+              "$ref": "#/$defs/slo"
+            }
+          },
+          "required": [
+            "adapter",
+            "criticality",
+            "params",
+            "secrets"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "properties": {
+            "adapter": {
+              "const": "vps-relay",
+              "description": "One host type serves both ports: the relay hosts also run the edge."
+            },
+            "criticality": {
+              "$ref": "#/$defs/criticality"
+            },
+            "readiness": {
+              "$ref": "#/$defs/readiness"
+            },
+            "require": {
+              "additionalProperties": false,
+              "properties": {
+                "mint": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "timeout": {
+                      "pattern": "^[0-9]+(ms|s|m|h|d)$",
+                      "type": "string"
+                    }
+                  },
+                  "type": "object"
+                }
+              },
+              "type": "object"
+            },
+            "shares": {
+              "enum": [
+                "edge"
+              ]
+            },
+            "slo": {
+              "$ref": "#/$defs/slo"
+            }
+          },
+          "required": [
+            "adapter",
+            "criticality",
+            "shares"
+          ],
+          "type": "object"
+        }
+      ]
+    },
+    "criticality": {
+      "enum": [
+        "critical",
+        "degradable",
+        "optional"
+      ]
+    },
+    "readiness": {
+      "additionalProperties": false,
+      "properties": {
+        "expires": {
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$",
+          "type": "string"
+        },
+        "state": {
+          "const": "provisional"
+        }
+      },
+      "required": [
+        "state",
+        "expires"
+      ],
+      "type": "object"
+    },
+    "shop.common.AccountId": {
+      "description": "A customer's account id. Operators may hide it from telemetry per profile.",
+      "minimum": 0,
+      "type": "integer"
+    },
+    "shop.common.ClientIp": {
+      "description": "A client's network address. Personal data: only in telemetry when its type is hideable.",
+      "maxLength": 64,
+      "minLength": 2,
+      "type": "string"
+    },
+    "shop.common.Consistency": {
+      "enum": [
+        "strong",
+        "eventual"
+      ],
+      "type": "string"
+    },
+    "shop.common.Direction": {
+      "enum": [
+        "in",
+        "out"
+      ],
+      "type": "string"
+    },
+    "shop.common.Environment": {
+      "additionalProperties": false,
+      "description": "The environment every profile describes.",
+      "properties": {
+        "apex": {
+          "$ref": "#/$defs/shop.common.Hostname",
+          "description": "The apex domain the deployment serves; every public host derives from it."
+        },
+        "billing": {
+          "type": "boolean"
+        },
+        "indexed": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "apex",
+        "billing",
+        "indexed"
+      ],
+      "type": "object"
+    },
+    "shop.common.Hostname": {
+      "maxLength": 253,
+      "minLength": 1,
+      "pattern": "^[a-z0-9.-]+$",
+      "type": "string"
+    },
+    "shop.common.TenantRef": {
+      "description": "A tenant's reference in telemetry: an HMAC of its id, never the id itself.",
+      "maxLength": 64,
+      "minLength": 16,
+      "type": "string"
+    },
+    "shop.payments.PaymentError": {
+      "enum": [
+        "declined",
+        "unavailable"
+      ],
+      "type": "string"
+    },
+    "shop.payments.PlanId": {
+      "maxLength": 32,
+      "minLength": 1,
+      "type": "string"
+    },
+    "shop.payments.Url": {
+      "maxLength": 2048,
+      "minLength": 1,
+      "type": "string"
+    },
+    "shop.relay.Credential": {
+      "maxLength": 512,
+      "minLength": 16,
+      "type": "string"
+    },
+    "shop.relay.Outcome": {
+      "enum": [
+        "granted",
+        "rate_limited",
+        "none_configured",
+        "failed"
+      ],
+      "type": "string"
+    },
+    "shop.relay.RelayError": {
+      "enum": [
+        "unavailable",
+        "refused"
+      ],
+      "type": "string"
+    },
+    "shop.relay.RelayId": {
+      "maxLength": 32,
+      "minLength": 1,
+      "type": "string"
+    },
+    "shop.storage.ETag": {
+      "maxLength": 128,
+      "minLength": 1,
+      "type": "string"
+    },
+    "shop.storage.GetError": {
+      "enum": [
+        "not_found",
+        "unavailable"
+      ],
+      "type": "string"
+    },
+    "shop.storage.ObjectKey": {
+      "description": "An object's name inside its bucket. Never a customer's file name; that would be `personal`.",
+      "maxLength": 1024,
+      "minLength": 1,
+      "pattern": "^[A-Za-z0-9/_.-]+$",
+      "type": "string"
+    },
+    "shop.storage.ObjectMeta": {
+      "additionalProperties": false,
+      "properties": {
+        "etag": {
+          "$ref": "#/$defs/shop.storage.ETag"
+        },
+        "key": {
+          "$ref": "#/$defs/shop.storage.ObjectKey"
+        },
+        "size": {
+          "minimum": 0,
+          "type": "integer"
+        }
+      },
+      "required": [
+        "key",
+        "size",
+        "etag"
+      ],
+      "type": "object"
+    },
+    "shop.storage.PutError": {
+      "enum": [
+        "precondition_failed",
+        "too_large",
+        "unavailable"
+      ],
+      "type": "string"
+    },
+    "slo": {
+      "additionalProperties": false,
+      "properties": {
+        "indicator": {
+          "type": "string"
+        },
+        "latency_p95_s": {
+          "type": "number"
+        },
+        "objective": {
+          "exclusiveMinimum": 0,
+          "maximum": 1,
+          "type": "number"
+        },
+        "window": {
+          "pattern": "^[0-9]+(ms|s|m|h|d)$",
+          "type": "string"
+        }
+      },
+      "required": [
+        "objective",
+        "window",
+        "indicator"
+      ],
+      "type": "object"
+    }
+  },
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "Generated by portolan from the project's .ports declarations. Do not edit.",
+  "properties": {
+    "environment": {
+      "$ref": "#/$defs/shop.common.Environment"
+    },
+    "name": {
+      "pattern": "^[a-z][a-z0-9-]{0,31}$",
+      "type": "string"
+    },
+    "ports": {
+      "additionalProperties": false,
+      "properties": {
+        "edge": {
+          "$ref": "#/$defs/binding.edge"
+        },
+        "object-store": {
+          "$ref": "#/$defs/binding.object-store"
+        },
+        "payments": {
+          "$ref": "#/$defs/binding.payments"
+        },
+        "relay": {
+          "$ref": "#/$defs/binding.relay"
+        }
+      },
+      "required": [
+        "edge",
+        "object-store",
+        "payments",
+        "relay"
+      ],
+      "type": "object"
+    },
+    "privacy": {
+      "additionalProperties": false,
+      "properties": {
+        "hide": {
+          "additionalProperties": false,
+          "properties": {
+            "account_id": {
+              "description": "A customer's account id. Operators may hide it from telemetry per profile.",
+              "type": "boolean"
+            },
+            "client_ip": {
+              "description": "A client's network address. Personal data: only in telemetry when its type is hideable.",
+              "type": "boolean"
+            }
+          },
+          "type": "object"
+        }
+      },
+      "type": "object"
+    },
+    "profile": {
+      "const": 1,
+      "description": "The profile schema version."
+    }
+  },
+  "required": [
+    "profile",
+    "name",
+    "ports",
+    "environment"
+  ],
+  "title": "portolan profile",
+  "type": "object"
+}

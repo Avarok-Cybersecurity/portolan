@@ -1,0 +1,60 @@
+package shop.storage@1;
+
+use shop.common.{Direction, Consistency};
+
+/// An object's name inside its bucket. Never a customer's file name; that would be `personal`.
+type ObjectKey = string @len(1..1024) @pattern("^[A-Za-z0-9/_.-]+$") @class(id);
+type ETag = string @len(1..128) @class(id);
+
+record ObjectMeta { key: ObjectKey, size: u64 @unit("By") @class(count), etag: ETag, }
+
+enum PutError {
+  PreconditionFailed @final,
+  TooLarge { max: u64 @class(count) } @final,
+  Unavailable @retryable,
+}
+enum GetError { NotFound @final, Unavailable @retryable, }
+
+/// Durable blobs addressed by key. Any backing store that passes this port's suite may serve it.
+port object-store@1 @fails_closed {
+  @idempotent(by: key, if_match) @durability(ack: durable) @timeout(30s)
+  fn put(key: ObjectKey, body: stream<bytes> @class(content), if_match: option<ETag>) -> ETag ! PutError;
+  @readonly @timeout(30s)
+  fn get(key: ObjectKey) -> stream<bytes> @class(content) ! GetError;
+  @readonly @timeout(5s)
+  fn head(key: ObjectKey) -> ObjectMeta ! GetError;
+  @idempotent(by: key) @timeout(10s)
+  fn delete(key: ObjectKey) ! GetError;
+
+  facts { max_object_bytes: u64 @class(count), consistency: Consistency, }
+  semantics {
+    read_after_write: put then get returns the new body;
+    conditional_put: an if_match mismatch yields PreconditionFailed;
+  }
+  observe {
+    metric shop.object_store.transferred: counter<By> { direction: Direction };
+    saturation shop.object_store.stored: gauge<By>;
+    span port.object-store.put attrs [shop.object_store.key];
+  }
+  health { probe: head("__portolan/probe"); }
+  suite "suites/object-store" { runner: "cargo", manifest: "cases.json" }
+}
+
+adapter s3 implements object-store@1 {
+  lang: rust; module: "src/adapters/s3"; vendor: aws;
+  params { region: string @class(enum), bucket: string @class(enum) @deployment, }
+  secrets { S3_ACCESS_KEY @class(secret), S3_SECRET_KEY @class(secret), }
+  facts { max_object_bytes = 5000000000000, consistency = strong, }
+}
+
+adapter local-disk implements object-store@1 {
+  lang: rust; module: "src/adapters/disk"; vendor: none;
+  params { root: string @class(enum), }
+  facts { max_object_bytes = 1073741824, consistency = strong, }
+}
+
+/// Writes to every member, reads from the first that answers.
+adapter replicated implements object-store@1 {
+  lang: rust; module: "src/adapters/replicated"; vendor: none; members;
+  facts { max_object_bytes = 1073741824, consistency = strong, }
+}

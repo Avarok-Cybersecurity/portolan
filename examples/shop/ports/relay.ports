@@ -1,0 +1,46 @@
+package shop.relay@1;
+
+use shop.common.{ClientIp, Hostname};
+
+type Credential = string @len(16..512) @class(secret);
+type RelayId = string @len(1..32) @class(enum);
+enum Outcome { Granted, RateLimited, NoneConfigured, Failed, }
+enum RelayError { Unavailable @retryable, Refused @final, }
+
+/// Media relays for clients that cannot connect directly.
+port relay@1 {
+  @timeout(5s)
+  fn mint(client: ClientIp) -> Credential ! RelayError;
+
+  observe {
+    metric shop.relay.mint.result: counter<{grant}> { outcome: Outcome };
+    log shop.relay.server.{down,recovered} fields [error.type];
+    span port.relay.mint attrs [shop.client];
+  }
+  suite "suites/relay" { runner: "cargo", manifest: "cases.json" }
+}
+
+/// A low-latency datagram edge. Clients keep a working fallback connection while it is used.
+port edge@1 {
+  @readonly @timeout(2s)
+  fn assign(client: ClientIp) -> RelayId ! RelayError;
+
+  facts { max_datagram_bytes: u32 @class(count), }
+  semantics { fallback_stays_working: a client that loses the edge keeps its fallback connection; }
+  observe { saturation shop.edge.sessions: updown<{session}>; }
+  health { probe: assign("127.0.0.1"); }
+  suite "suites/edge" { runner: "cargo", manifest: "cases.json" }
+}
+
+/// One host type serves both ports: the relay hosts also run the edge.
+adapter vps-relay implements relay@1, edge@1 {
+  lang: rust; module: "src/adapters/vps"; vendor: none;
+  params { hosts: list<Hostname>, ssh_user: string @class(enum), }
+  secrets { RELAY_SHARED_SECRET @class(secret), }
+  facts { max_datagram_bytes = 1200, }
+}
+
+adapter managed-relay implements relay@1 {
+  lang: rust; module: "src/adapters/managed_relay"; vendor: relaycorp;
+  secrets { RELAY_API_TOKEN @class(secret), }
+}

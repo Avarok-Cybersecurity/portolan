@@ -17,4 +17,6 @@ workspace = true
 
 [dependencies]
 portolan-syntax.workspace = true
+portolan-project.workspace = true
+portolan-check.workspace = true
 clap.workspace = true

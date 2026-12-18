@@ -21,5 +21,12 @@ unwrap_used = "warn"
 
 [workspace.dependencies]
 portolan-syntax = { path = "crates/portolan-syntax" }
+portolan-model = { path = "crates/portolan-model" }
+portolan-check = { path = "crates/portolan-check" }
+portolan-gen = { path = "crates/portolan-gen" }
+portolan-project = { path = "crates/portolan-project" }
+toml_edit = { version = "0.25", default-features = false, features = ["parse", "display"] }
+serde_json = "1"
+regex = { version = "1.13", default-features = false, features = ["std", "unicode"] }
 clap = { version = "4.6", features = ["derive"] }
 proptest = "1.12"

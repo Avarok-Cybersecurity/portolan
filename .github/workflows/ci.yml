@@ -34,6 +34,12 @@ jobs:
       - run: cargo fmt --all --check
       - run: cargo clippy --workspace --all-targets --locked -- -D warnings
       - run: cargo test --workspace --locked
+      # The example's provisional readiness records expire on a fixed date; a fixed --today keeps
+      # this check deterministic, while real projects check against the real date.
+      - name: portolan checks the example project
+        run: |
+          cargo run -q -p portolan-cli --locked -- check --root examples/shop --today 2026-12-18
+          cargo run -q -p portolan-cli --locked -- gen --check --root examples/shop
 
   wasm:
     name: wasm32-unknown-unknown build of the pure crates

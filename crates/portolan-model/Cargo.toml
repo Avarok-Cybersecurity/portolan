@@ -1,0 +1,16 @@
+[package]
+name = "portolan-model"
+description = "Name resolution, types, privacy-class propagation and the resolved IR of portolan declarations"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+portolan-syntax.workspace = true
+regex.workspace = true

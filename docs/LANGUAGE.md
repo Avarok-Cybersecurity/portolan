@@ -58,3 +58,52 @@ operand     = ident ("." ident)* | NUMBER | STRING ;
 An adapter may implement several ports when one host or service provides all of them (for
 example, one relay host type serving two protocols). It then satisfies each port's contract
 separately, and a profile binds it once per port.
+
+## Types and annotations
+
+Primitives: `bool u8 u16 u32 u64 i64 f64 string bytes duration`. Collections: `list<T>`,
+`option<T>`, `map<K, V>`, `stream<T>`. Named types: `type` aliases, `record`s and `enum`s
+(variants may carry fields).
+
+| Annotation | Where | Meaning |
+|---|---|---|
+| `@class(c)` | any type use | the privacy class: `secret content personal id host count enum`. **Required on every leaf**; an alias carries its class to its uses, and an enum without payloads is `enum` by nature |
+| `@len(a..b)` `@range(a..b)` `@pattern("re")` `@unit("By")` | any type use | refinements, checked in profiles and emitted into the JSON Schema |
+| `@deployment` | any type use | an environment-specific value: never compiled into code, and distinct between profiles |
+| `@shared` | any type use | exempt from `distinct values`: the same value may appear in several profiles |
+| `@optional` | adapter secrets | a profile may list it as `{ name = "…", required = false }` |
+| `@hideable` | type aliases | an identifier operators may hide from telemetry per profile (`[privacy] hide`); such personal or host values may appear in spans and logs, never in metrics |
+| `@retryable` / `@final` | error variants | exactly one is required on every variant of an error enum |
+| `@idempotent(by: p, …)` `@ordering(per: p \| actor \| none)` `@durability(ack: durable \| eventual(<=d))` `@timeout(d)` `@delivery(at_least_once \| at_most_once \| exactly_once)` `@readonly` | operations | requirements; each needs a case `<op>.<requirement>` in the port's suite |
+| `@fails_closed` | ports | Down means refuse; needs a `fails_closed` suite case |
+| `@static` | ports | configuration-only; exempt from rules that require SLOs |
+
+Every port needs an `observe` block (empty is allowed: the shared duration, active and health
+family is implied) and a `suite` whose manifest (`{"cases": [...]}`) lists exactly the cases its
+requirements and `semantics` rules imply.
+
+## Profiles
+
+A profile is TOML: `profile = 1`, `name`, one table per declared section, `[ports.<port>]` per
+binding, and optionally `[privacy] hide = { <hideable type> = true }`.
+
+```toml
+[ports.object-store]
+adapter = "s3"                       # an adapter that implements the port
+criticality = "critical"             # critical | degradable | optional
+params = { region = "eu-west-1", bucket = "shop-production-objects" }
+secrets = ["S3_ACCESS_KEY", "S3_SECRET_KEY"]   # names only, each exactly once
+slo = { objective = 0.9999, window = "30d", indicator = "operation.success_ratio" }
+require = { put = { timeout = "10s" } }        # may tighten, never loosen
+readiness = { state = "provisional", expires = 2027-06-30 }
+
+[ports.edge]
+adapter = "vps-relay"
+shares = "relay"     # same adapter as [ports.relay]: its params and secrets are stated there
+criticality = "optional"
+```
+
+Enum values are written in snake case (`PairingShard` becomes `pairing_shard`). A binding is
+accepted only if its adapter is recorded ready for the port, or carries an unexpired provisional
+readiness record. `profile rules` are evaluated per binding when they mention `binding`,
+`adapter` or `port`, and once per profile otherwise.

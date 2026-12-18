@@ -1,0 +1,33 @@
+#:schema ../gen/profile.schema.json
+profile = 1
+name = "local"
+
+[environment]
+apex = "localhost"
+billing = false
+indexed = false
+
+[ports.object-store]
+adapter = "local-disk"
+criticality = "critical"
+params = { root = "./data/objects" }
+slo = { objective = 0.9, window = "1d", indicator = "operation.success_ratio" }
+readiness = { state = "provisional", expires = 2027-06-30 }
+
+[ports.payments]
+adapter = "fake"
+criticality = "optional"
+readiness = { state = "provisional", expires = 2027-06-30 }
+
+[ports.relay]
+adapter = "vps-relay"
+criticality = "optional"
+params = { hosts = ["127.0.0.1"], ssh_user = "dev" }
+secrets = ["RELAY_SHARED_SECRET"]
+readiness = { state = "provisional", expires = 2027-06-30 }
+
+[ports.edge]
+adapter = "vps-relay"
+shares = "relay"
+criticality = "optional"
+readiness = { state = "provisional", expires = 2027-06-30 }

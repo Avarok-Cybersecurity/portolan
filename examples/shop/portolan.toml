@@ -1,0 +1,6 @@
+# The example project: a small shop with four ports and two or more adapters per port.
+[project]
+ports = ["ports"]
+profiles = ["profiles"]
+schema = "gen/profile.schema.json"
+max_series_per_metric = 100

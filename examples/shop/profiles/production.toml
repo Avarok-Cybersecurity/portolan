@@ -1,0 +1,41 @@
+#:schema ../gen/profile.schema.json
+profile = 1
+name = "production"
+
+[environment]
+apex = "shop.example.com"
+billing = true
+indexed = true
+
+[privacy]
+hide = { account_id = false, client_ip = true }
+
+[ports.object-store]
+adapter = "s3"
+criticality = "critical"
+params = { region = "eu-west-1", bucket = "shop-production-objects" }
+secrets = ["S3_ACCESS_KEY", "S3_SECRET_KEY"]
+slo = { objective = 0.9999, window = "30d", indicator = "operation.success_ratio" }
+require = { put = { timeout = "10s" } }
+readiness = { state = "provisional", expires = 2027-06-30 }
+
+[ports.payments]
+adapter = "stripe"
+criticality = "critical"
+params = { portal = "portal_production_example" }
+secrets = ["STRIPE_SECRET_KEY", "STRIPE_WEBHOOK_SECRET"]
+slo = { objective = 0.9999, window = "30d", indicator = "checkout.success_ratio" }
+readiness = { state = "provisional", expires = 2027-06-30 }
+
+[ports.relay]
+adapter = "vps-relay"
+criticality = "degradable"
+params = { hosts = ["relay1.shop.example.com", "relay2.shop.example.com"], ssh_user = "deploy" }
+secrets = ["RELAY_SHARED_SECRET"]
+readiness = { state = "provisional", expires = 2027-06-30 }
+
+[ports.edge]
+adapter = "vps-relay"
+shares = "relay"
+criticality = "optional"
+readiness = { state = "provisional", expires = 2027-06-30 }
