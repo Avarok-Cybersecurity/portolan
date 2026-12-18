@@ -1,0 +1,15 @@
+[package]
+name = "portolan-syntax"
+description = "Lexer, parser, formatter and diagnostics for the portolan .ports language"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[dev-dependencies]
+proptest.workspace = true
