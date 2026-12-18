@@ -169,3 +169,23 @@ fn a_bad_port_member_does_not_lose_the_following_members() {
     };
     assert_eq!(p.items.len(), 1);
 }
+
+#[test]
+fn malformed_numbers_are_reported_wherever_they_appear() {
+    assert_eq!(
+        codes("package a@1;\ntype T = string @len(1..9x) @class(id);\n"),
+        vec![Code::BadNumber]
+    );
+    assert_eq!(
+        codes("package a@1;\nport p@1 { @timeout(1.5s) fn f(); }\n"),
+        vec![Code::BadNumber]
+    );
+    assert_eq!(
+        codes("package a@1;\nprofile rules { binding.slo.objective >= 0.99_; }\n"),
+        vec![Code::BadNumber]
+    );
+    assert_eq!(
+        codes("package a@1;\nport p@1 { @timeout(30s) fn f(); }\n"),
+        vec![]
+    );
+}

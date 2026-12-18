@@ -2,6 +2,9 @@
 
 use super::{PResult, Parser};
 use crate::ast::{Anno, AnnoArg, CmpOp, Ident, Value};
+use crate::codes::Code;
+use crate::diag::Diagnostic;
+use crate::number::problem;
 use crate::token::TokenKind as K;
 
 impl Parser<'_> {
@@ -72,6 +75,11 @@ impl Parser<'_> {
             Some(K::Number) => {
                 let t = self.bump();
                 let text = t.text(self.src).to_string();
+                if let Some(why) = problem(&text) {
+                    let d = Diagnostic::error(Code::BadNumber, format!("`{text}` {why}"), self.label(t.span, "not a number portolan reads"))
+                        .with_hint("write digits with optional `_` separators and a fraction; durations end in ms, s, m, h or d");
+                    self.report(d);
+                }
                 Value::Number(Ident { text, span: t.span })
             }
             Some(K::Ident) => {

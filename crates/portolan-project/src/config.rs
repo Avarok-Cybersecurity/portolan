@@ -1,6 +1,7 @@
 //! `portolan.toml`: where a project's declarations, profiles and outputs are. Every key is
 //! required; the tool has no built-in locations or budgets.
 
+use crate::scan_config::{self, Scan};
 use portolan_check::ptree::{PNode, PVal, parse};
 use portolan_syntax::{Code, Diagnostic, FileId, Label, Span};
 
@@ -15,7 +16,8 @@ pub struct Config {
     /// Where the generated profile JSON Schema is committed.
     pub schema: String,
     pub max_series_per_metric: u64,
-    /// The rest of the file, for later sections (`[scan]`, `[[render]]`).
+    pub scan: Scan,
+    /// The whole file, for locating diagnostics and later sections (`[[render]]`).
     pub root: PNode,
 }
 
@@ -82,16 +84,26 @@ pub fn load(text: &str, file: FileId) -> Result<Config, Vec<Diagnostic>> {
             }
         }
     }
-    if diags.is_empty() {
-        Ok(Config {
+    for (k, ks, _) in root.entries() {
+        if !["project", "scan", "render"].contains(&k.as_str()) {
+            diags.push(err(
+                file,
+                *ks,
+                format!("`{k}` is not a portolan.toml table"),
+            ));
+        }
+    }
+    let scan = scan_config::load(&root, file, &mut diags);
+    match (diags.is_empty(), scan) {
+        (true, Some(scan)) => Ok(Config {
             ports,
             profiles,
             schema,
             max_series_per_metric,
+            scan,
             root,
-        })
-    } else {
-        Err(diags)
+        }),
+        _ => Err(diags),
     }
 }
 

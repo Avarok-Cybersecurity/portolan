@@ -99,3 +99,39 @@ again), and the CI run.
 **Deviation, recorded:** the OTel semantic-convention YAML output listed for T2 in the design is
 deferred to T5 (code generation), where the instrumentation wrappers that emit those signals are
 generated from the same metric declarations.
+
+## T3: scanners, baselines, self-test
+
+**Built**
+- `portolan-scan`: Rust sources through `syn` (with exact byte spans from `proc-macro2`), and
+  TypeScript/JavaScript through `oxc` (imports, re-exports, dynamic `import()`, `require`,
+  string and template literals, identifiers). Both build for wasm32-unknown-unknown. Rules:
+  vendor names outside the vendor's adapters (`P0401`), deployment values as literals
+  (`P0402`), forbidden module paths (`P0403`), unparsable sources failing closed (`P0405`).
+- Baselines, counted per (code, file, value): new sites fail; a count higher than what
+  remains is stale and fails (`P0404`); `portolan baseline` writes only shrinking changes
+  unless given `--grow`.
+- Every malformed number literal is now `P0105`, not only package versions (the code's summary
+  promised this; the self-test found the gap).
+- `portolan-selftest` and `portolan --self-test`: the example project, embedded, must check
+  clean, and one edit of it per diagnostic code must make that code fire, for all 58 codes.
+  CI runs the self-test on the built binary.
+- Dogfood: portolan scans its own crates, and `std::fs`, `std::process`, `std::net` and
+  `std::env` are forbidden outside the CLI.
+- `check` also verifies that every adapter's vendor is described in `portolan.toml`.
+
+**Evidence**
+- 95 tests. Scanner tests pair each rule with a case where it must stay silent (the vendor's
+  own adapter, a sibling directory with a similar name, doc comments, test modules, a value
+  that only shares a prefix) and assert the exact text each span covers.
+- Negative controls, each verified applied and restored with `cmp`:
+  - scanning `#[cfg(test)]` items, scanning attributes, ignoring macro bodies: the macro and
+    comments test turns red (three controls);
+  - matching adapter modules by string prefix instead of directory: the vendor test turns red;
+  - dropping `require()` sources: the TypeScript test turns red;
+  - planting `std::fs` in `portolan-gen`: dogfood fails, naming the file;
+  - disabling the forbidden-path rule: `portolan --self-test` prints
+    `FAIL NotDetected(ForbiddenPath, [])` and exits 1.
+- End to end on a copy of the example: a vendor import, a deployment literal and a forbidden
+  call each fail `check`; `baseline` refuses them without `--grow`; with `--grow` they pass;
+  deleting one site makes its entry stale (`P0404` pointing at its line in the baseline).

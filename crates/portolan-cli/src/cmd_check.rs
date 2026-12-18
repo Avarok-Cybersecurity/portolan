@@ -8,13 +8,44 @@ use std::collections::BTreeSet;
 use std::path::PathBuf;
 use std::process::ExitCode;
 
-pub fn check(root: PathBuf, format: Format, date: Option<String>) -> Result<ExitCode, String> {
-    let tree = FsTree { root };
+fn inputs(date: Option<String>) -> CheckInputs {
     // Readiness records arrive with `portolan ready` (a later milestone); until then none exist.
-    let inputs = CheckInputs {
+    CheckInputs {
         today: date.unwrap_or_else(today),
         ready: BTreeSet::new(),
-    };
+    }
+}
+
+pub fn baseline(root: PathBuf, grow: bool, date: Option<String>) -> Result<ExitCode, String> {
+    let tree = FsTree { root: root.clone() };
+    match portolan_project::scan::rebaseline(&tree, &inputs(date), grow) {
+        Ok((path, text)) => {
+            write(&root, &path, &text)?;
+            println!("wrote {path}");
+            Ok(ExitCode::SUCCESS)
+        }
+        Err(problems) => {
+            for p in &problems {
+                eprintln!("{p}");
+            }
+            eprintln!("baseline not written; fix these, or pass --grow and review the diff");
+            Ok(ExitCode::FAILURE)
+        }
+    }
+}
+
+fn write(root: &std::path::Path, path: &str, text: &str) -> Result<(), String> {
+    let full = root.join(path);
+    if let Some(dir) = full.parent() {
+        std::fs::create_dir_all(dir)
+            .map_err(|e| format!("cannot create {}: {e}", dir.display()))?;
+    }
+    std::fs::write(&full, text).map_err(|e| format!("cannot write {}: {e}", full.display()))
+}
+
+pub fn check(root: PathBuf, format: Format, date: Option<String>) -> Result<ExitCode, String> {
+    let tree = FsTree { root };
+    let inputs = inputs(date);
     let report = portolan_project::check(&tree, &inputs);
     print_report(&report, format);
     Ok(exit(&report))
@@ -49,12 +80,7 @@ pub fn generate(root: PathBuf, check: bool) -> Result<ExitCode, String> {
         return Ok(exit(&report));
     }
     for (path, text) in portolan_project::generate(&loaded) {
-        let full = root.join(&path);
-        if let Some(dir) = full.parent() {
-            std::fs::create_dir_all(dir)
-                .map_err(|e| format!("cannot create {}: {e}", dir.display()))?;
-        }
-        std::fs::write(&full, text).map_err(|e| format!("cannot write {}: {e}", full.display()))?;
+        write(&root, &path, &text)?;
         println!("wrote {path}");
     }
     Ok(ExitCode::SUCCESS)

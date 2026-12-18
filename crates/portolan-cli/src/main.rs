@@ -16,8 +16,12 @@ use std::process::ExitCode;
     about = "Declare ports; check code and profiles against them"
 )]
 struct Cli {
+    /// Prove this build detects every diagnostic: an embedded project must check clean, and one
+    /// edit of it per code must make that code fire.
+    #[arg(long, exclusive = true)]
+    self_test: bool,
     #[command(subcommand)]
-    command: Command,
+    command: Option<Command>,
 }
 
 #[derive(Debug, Clone, Copy, clap::ValueEnum)]
@@ -40,6 +44,16 @@ enum Command {
         #[arg(long)]
         today: Option<String>,
     },
+    /// Record the current scan findings in the baseline. Counts may only go down unless --grow.
+    Baseline {
+        #[arg(long, default_value = ".")]
+        root: PathBuf,
+        /// Allow new entries and higher counts (review the diff: each is a new exception).
+        #[arg(long)]
+        grow: bool,
+        #[arg(long)]
+        today: Option<String>,
+    },
     /// Write the generated files (the profile JSON Schema), or with --check report drift.
     Gen {
         #[arg(long, default_value = ".")]
@@ -58,15 +72,42 @@ enum Command {
     },
 }
 
+fn self_test() -> ExitCode {
+    let failures = portolan_selftest::run();
+    for f in &failures {
+        println!("FAIL {f:?}");
+    }
+    let total = portolan_syntax::Code::ALL.len();
+    println!("self-test: {total} codes, {} failures", failures.len());
+    if failures.is_empty() {
+        ExitCode::SUCCESS
+    } else {
+        ExitCode::FAILURE
+    }
+}
+
+fn missing_command() -> ExitCode {
+    eprintln!("error: a command is required; see `portolan --help`");
+    ExitCode::from(2)
+}
+
 fn main() -> ExitCode {
     let cli = Cli::parse();
-    let result = match cli.command {
+    let Some(command) = cli.command else {
+        return if cli.self_test {
+            self_test()
+        } else {
+            missing_command()
+        };
+    };
+    let result = match command {
         Command::Fmt { check, files } => cmd_fmt::run(&files, check),
         Command::Check {
             root,
             format,
             today,
         } => cmd_check::check(root, format, today),
+        Command::Baseline { root, grow, today } => cmd_check::baseline(root, grow, today),
         Command::Gen { root, check } => cmd_check::generate(root, check),
     };
     match result {

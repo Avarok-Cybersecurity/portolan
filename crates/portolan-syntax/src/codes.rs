@@ -26,7 +26,7 @@ macro_rules! codes {
 
 codes! {
     // P00xx: the project file (portolan.toml).
-    BadConfig = "P0001", "portolan.toml is missing, is not valid TOML, or has a missing, unknown or mistyped key";
+    BadConfig = "P0001", "a project file (portolan.toml or the scan baseline) is missing, malformed, or has a missing, unknown or mistyped key";
     // P01xx: syntax.
     UnexpectedToken = "P0101", "the parser expected something else here";
     UnterminatedString = "P0102", "a string has no closing quote on its line";
@@ -76,6 +76,12 @@ codes! {
     PortNotBound = "P0313", "a declared port is not bound by the profile";
     ValueReused = "P0314", "a deployment value of one profile appears in another";
     UnknownHideable = "P0315", "a privacy hide override names a type that is not @hideable";
+    // P04xx: source scanning.
+    VendorOutsideAdapter = "P0401", "a vendor's import, identifier or host appears outside the adapter modules declaring that vendor";
+    DeploymentLiteral = "P0402", "a deployment value from a profile is written as a literal in source code";
+    ForbiddenPath = "P0403", "a forbidden module path is used outside the directories allowed to use it";
+    StaleBaseline = "P0404", "a baseline entry allows more sites than remain; lower it";
+    UnparsedSource = "P0405", "a scanned source file does not parse, so it cannot be checked";
     // P05xx: generated and rendered outputs.
     OutputDrift = "P0501", "a generated or rendered file differs from what its sources produce";
     // P06xx: suites and adapter coverage.

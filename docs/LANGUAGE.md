@@ -107,3 +107,36 @@ Enum values are written in snake case (`PairingShard` becomes `pairing_shard`). 
 accepted only if its adapter is recorded ready for the port, or carries an unexpired provisional
 readiness record. `profile rules` are evaluated per binding when they mention `binding`,
 `adapter` or `port`, and once per profile otherwise.
+
+## The project file
+
+`portolan.toml` at the project root says where everything is. Every key is required; empty
+lists are written out, so nothing is on or off by default.
+
+```toml
+[project]
+ports = ["ports"]                       # directories of .ports files
+profiles = ["profiles"]                 # directories of profile .toml files
+schema = "gen/profile.schema.json"      # where `portolan gen` writes the profile schema
+max_series_per_metric = 100             # the label cardinality budget
+
+[scan]
+roots = ["src", "web"]                  # sources scanned (.rs .ts .tsx .js .jsx .mjs .cjs .mts .cts)
+baseline = ".portolan/baseline.json"    # pre-existing findings, counted per (code, file, value)
+forbid = [{ path = "std::process", allowed_in = ["crates/cli"] }]
+
+[scan.vendors.aws]                      # one table per vendor an adapter declares
+imports = ["aws_sdk_s3", "@aws-sdk/"]   # crate paths and package specifiers (a trailing / is a prefix)
+hosts = ["amazonaws.com"]               # a literal naming the host or a subdomain of it
+identifiers = []                        # names only the vendor's SDK defines
+```
+
+The scanner reports a vendor's imports, hosts and identifiers outside the adapter modules that
+declare `vendor: <name>` (`P0401`), any deployment value from a profile written as a literal,
+even inside an adapter (`P0402`), and forbidden paths outside their allowed directories
+(`P0403`). Test-only items (`#[cfg(test)]`, `#[test]`) and attributes, doc comments included,
+are not scanned. A file that does not parse fails (`P0405`) and can never be baselined.
+
+`portolan baseline` records today's findings. It refuses to add entries or raise counts unless
+given `--grow`, and `check` reports an entry whose count is higher than the findings that remain
+(`P0404`), so a baseline only shrinks.

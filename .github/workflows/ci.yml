@@ -40,6 +40,8 @@ jobs:
         run: |
           cargo run -q -p portolan-cli --locked -- check --root examples/shop --today 2026-12-18
           cargo run -q -p portolan-cli --locked -- gen --check --root examples/shop
+      - name: the shipped binary detects every diagnostic
+        run: cargo run -q -p portolan-cli --locked -- --self-test
 
   wasm:
     name: wasm32-unknown-unknown build of the pure crates

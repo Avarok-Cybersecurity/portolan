@@ -1,14 +1,17 @@
 //! The pipelines behind `portolan check` and `portolan gen`, pure over a [`SourceTree`]: the CLI
 //! drives them over the filesystem, the self-test over memory.
 
+pub mod baseline;
 pub mod config;
 pub mod output;
+pub mod scan;
+mod scan_config;
 mod tree;
 
 pub use tree::{MemTree, SourceTree};
 
 use config::Config;
-use portolan_check::{CheckInputs, Observed, check_coverage, check_profiles, manifest_path};
+use portolan_check::{CheckInputs, Observed, check_coverage, manifest_path};
 use portolan_model::{Model, ModelOptions, build};
 use portolan_syntax::{Code, Diagnostic, FileId, Label, SourceMap, Span, parse};
 
@@ -115,8 +118,11 @@ pub fn check(tree: &dyn SourceTree, inputs: &CheckInputs) -> Report {
         Ok(l) => l,
         Err(r) => return r,
     };
-    let mut diags = std::mem::take(&mut l.diags);
-    diags.extend(check_profiles(&l.model, &l.map, &l.profile_files, inputs));
+    let mut diags = l.diags.clone();
+    let (profile_diags, found, sources) = scan::profiles_and_sources(tree, &mut l, inputs);
+    diags.extend(profile_diags);
+    diags.extend(scan::unknown_vendors(&l));
+    diags.extend(scan::judged(tree, &mut l, found));
     let mut observed = Observed::default();
     for port in l.model.ports.values() {
         if let Some(path) = manifest_path(port)
@@ -133,12 +139,13 @@ pub fn check(tree: &dyn SourceTree, inputs: &CheckInputs) -> Report {
     diags.extend(check_coverage(&l.model, &observed));
     diags.extend(drift(tree, &l));
     let summary = format!(
-        "{} .ports files, {} ports, {} adapters, {} operations, {} profiles checked",
+        "{} .ports files, {} ports, {} adapters, {} operations, {} profiles, {} sources checked",
         l.ports_files.len(),
         l.model.ports.len(),
         l.model.adapters.len(),
         l.model.ports.values().map(|p| p.ops.len()).sum::<usize>(),
         l.profile_files.len(),
+        sources,
     );
     Report {
         map: l.map,

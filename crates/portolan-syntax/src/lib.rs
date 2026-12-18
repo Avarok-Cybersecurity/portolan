@@ -7,6 +7,7 @@ pub mod codes;
 pub mod diag;
 pub mod fmt;
 pub mod lexer;
+mod number;
 pub mod parser;
 pub mod render;
 pub mod source;

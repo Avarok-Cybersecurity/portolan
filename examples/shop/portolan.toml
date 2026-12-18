@@ -4,3 +4,24 @@ ports = ["ports"]
 profiles = ["profiles"]
 schema = "gen/profile.schema.json"
 max_series_per_metric = 100
+
+# Vendor names may appear only in the adapter modules that declare the vendor.
+[scan]
+roots = ["src", "web"]
+baseline = ".portolan/baseline.json"
+forbid = [{ path = "std::process", allowed_in = [] }]
+
+[scan.vendors.aws]
+imports = ["aws_sdk_s3", "aws_config", "@aws-sdk/"]
+hosts = ["amazonaws.com"]
+identifiers = []
+
+[scan.vendors.stripe]
+imports = ["stripe", "@stripe/"]
+hosts = ["api.stripe.com", "js.stripe.com"]
+identifiers = ["Stripe"]
+
+[scan.vendors.relaycorp]
+imports = ["relaycorp_client"]
+hosts = ["api.relaycorp.example"]
+identifiers = []

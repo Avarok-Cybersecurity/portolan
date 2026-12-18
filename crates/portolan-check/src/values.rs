@@ -12,6 +12,8 @@ pub struct DeployValue {
     pub text: String,
     pub span: Span,
     pub path: String,
+    /// Declared `@shared`: exempt from `distinct values`, still never a literal in code.
+    pub shared: bool,
 }
 
 pub struct PCx<'a> {
@@ -79,13 +81,13 @@ impl PCx<'_> {
         }
         self.check_refinements(node, u, path);
         if u.deployment
-            && !u.shared
             && let PVal::Str(s) = &node.val
         {
             self.deploy_values.push(DeployValue {
                 text: s.clone(),
                 span: node.span,
                 path: path.to_string(),
+                shared: u.shared,
             });
         }
     }

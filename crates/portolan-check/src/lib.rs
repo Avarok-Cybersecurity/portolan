@@ -15,7 +15,8 @@ pub use coverage::{Observed, check_coverage, manifest_path};
 use portolan_model::{Model, RuleKind};
 use portolan_syntax::{Code, Diagnostic, FileId, Label, SourceMap, Span};
 use std::collections::BTreeSet;
-use values::{DeployValue, PCx};
+pub use values::DeployValue;
+use values::PCx;
 
 /// Facts from outside the declarations. Explicit: the tool reads no clock itself.
 #[derive(Debug, Clone)]
@@ -26,6 +27,14 @@ pub struct CheckInputs {
     pub ready: BTreeSet<(String, String)>,
 }
 
+/// What checking the profiles concluded, and the deployment values they hold (which the source
+/// scanner then refuses as literals in code).
+#[derive(Debug, Default)]
+pub struct ProfileReport {
+    pub diags: Vec<Diagnostic>,
+    pub deployment_values: Vec<(FileId, DeployValue)>,
+}
+
 /// Checks every profile, then the rules that span profiles.
 pub fn check_profiles(
     model: &Model,
@@ -33,6 +42,16 @@ pub fn check_profiles(
     profiles: &[FileId],
     inputs: &CheckInputs,
 ) -> Vec<Diagnostic> {
+    check_profiles_full(model, map, profiles, inputs).diags
+}
+
+/// [`check_profiles`], also returning every deployment value.
+pub fn check_profiles_full(
+    model: &Model,
+    map: &SourceMap,
+    profiles: &[FileId],
+    inputs: &CheckInputs,
+) -> ProfileReport {
     let mut diags = Vec::new();
     let mut values: Vec<(FileId, String, Vec<DeployValue>)> = Vec::new();
     for &file in profiles {
@@ -92,15 +111,25 @@ pub fn check_profiles(
     {
         distinct(&values, &mut diags);
     }
-    diags
+    let deployment_values = values
+        .into_iter()
+        .flat_map(|(file, _, vals)| vals.into_iter().map(move |v| (file, v)))
+        .collect();
+    ProfileReport {
+        diags,
+        deployment_values,
+    }
 }
 
 /// No deployment value of one profile may appear in another, unless declared `@shared`.
 fn distinct(values: &[(FileId, String, Vec<DeployValue>)], diags: &mut Vec<Diagnostic>) {
     for (i, (file, name, vals)) in values.iter().enumerate() {
-        for v in vals {
+        for v in vals.iter().filter(|v| !v.shared) {
             let earlier = values[..i].iter().find_map(|(f, n, others)| {
-                others.iter().find(|o| o.text == v.text).map(|o| (f, n, o))
+                others
+                    .iter()
+                    .find(|o| !o.shared && o.text == v.text)
+                    .map(|o| (f, n, o))
             });
             if let Some((ofile, oname, o)) = earlier {
                 let msg = format!(
