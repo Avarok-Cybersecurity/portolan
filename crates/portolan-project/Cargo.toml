@@ -17,4 +17,5 @@ portolan-model.workspace = true
 portolan-check.workspace = true
 portolan-gen.workspace = true
 portolan-scan.workspace = true
+portolan-render.workspace = true
 serde_json.workspace = true

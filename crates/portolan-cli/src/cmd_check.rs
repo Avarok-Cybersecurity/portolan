@@ -51,6 +51,50 @@ pub fn check(root: PathBuf, format: Format, date: Option<String>) -> Result<Exit
     Ok(exit(&report))
 }
 
+pub fn render(root: PathBuf, check: bool) -> Result<ExitCode, String> {
+    let tree = FsTree { root: root.clone() };
+    let loaded = match load(&tree) {
+        Ok(l) if !l.diags.iter().any(|d| d.is_error()) => l,
+        Ok(l) => {
+            return Ok(fail(Report {
+                map: l.map,
+                diags: l.diags,
+                summary: "nothing rendered".into(),
+            }));
+        }
+        Err(report) => return Ok(fail(report)),
+    };
+    if check {
+        let diags = portolan_project::render::drift(&tree, &loaded);
+        let report = Report {
+            map: loaded.map,
+            diags,
+            summary: "rendered files compared".into(),
+        };
+        print_report(&report, Format::Text);
+        return Ok(exit(&report));
+    }
+    match portolan_project::render::outputs(&tree, &loaded) {
+        Ok(files) => {
+            for (path, text) in files {
+                write(&root, &path, &text)?;
+                println!("wrote {path}");
+            }
+            Ok(ExitCode::SUCCESS)
+        }
+        Err(diags) => Ok(fail(Report {
+            map: loaded.map,
+            diags,
+            summary: "nothing rendered".into(),
+        })),
+    }
+}
+
+fn fail(report: Report) -> ExitCode {
+    print_report(&report, Format::Text);
+    ExitCode::FAILURE
+}
+
 pub fn generate(root: PathBuf, check: bool) -> Result<ExitCode, String> {
     let tree = FsTree { root: root.clone() };
     let loaded = match load(&tree) {

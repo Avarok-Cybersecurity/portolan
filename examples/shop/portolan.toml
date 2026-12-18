@@ -25,3 +25,36 @@ identifiers = ["Stripe"]
 imports = ["relaycorp_client"]
 hosts = ["api.relaycorp.example"]
 identifiers = []
+
+# Deployment files rendered from the profiles. `portolan render` writes them; `check` fails when
+# one differs from its profile.
+[[render]]
+profile = "production"
+file = "deploy/production.json"
+format = "json"
+mode = "file"
+[render.keys]
+"storage.bucket" = "ports.object-store.params.bucket"
+"storage.region" = "ports.object-store.params.region"
+"relay.hosts" = "ports.relay.params.hosts"
+"csp.connect_src" = 'union(provides.csp_connect, " ")'
+
+[[render]]
+profile = "production"
+file = "deploy/compose.production.yaml"
+format = "yaml"
+mode = "file"
+[render.keys]
+"services.relay.environment.APEX" = "environment.apex"
+"services.relay.environment.RELAY_SSH_USER" = "ports.relay.params.ssh_user"
+
+# A hand-written file: portolan owns only these keys and leaves the rest as written.
+[[render]]
+profile = "production"
+file = "deploy/wrangler.toml"
+format = "toml"
+mode = "keys"
+[render.keys]
+"env.production.vars.APEX" = "environment.apex"
+"env.production.vars.STORAGE_BUCKET" = "ports.object-store.params.bucket"
+"env.production.vars.CSP_CONNECT" = "union(provides.csp_connect)"

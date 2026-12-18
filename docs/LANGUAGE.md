@@ -140,3 +140,26 @@ are not scanned. A file that does not parse fails (`P0405`) and can never be bas
 `portolan baseline` records today's findings. It refuses to add entries or raise counts unless
 given `--grow`, and `check` reports an entry whose count is higher than the findings that remain
 (`P0404`), so a baseline only shrinks.
+
+## Rendering
+
+Each `[[render]]` entry renders one file from one profile. Every key is required.
+
+```toml
+[[render]]
+profile = "production"
+file = "deploy/wrangler.toml"
+format = "toml"        # toml | json | yaml
+mode = "keys"          # file: portolan writes the whole file; keys: only these keys, in place
+[render.keys]
+"env.production.vars.APEX" = "environment.apex"                        # a profile path
+"env.production.vars.CSP_CONNECT" = "union(provides.csp_connect)"      # a list
+"csp.connect_src" = 'union(provides.csp_connect, " ")'                 # joined into one string
+```
+
+`union(provides.<key>)` collects that `provides` entry from every adapter the profile binds
+(composite members included), fills `{path}` placeholders from the profile, and sorts and
+de-duplicates the result. Keys mode edits TOML only and keeps everything it does not own,
+comments included. A value containing `${...}` is refused (`P0503`): a missing value must fail
+where it is read, never fall back. `check` and `render --check` report a rendered file that
+differs from its profile at the render entry or key mapping in `portolan.toml` (`P0501`).

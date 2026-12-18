@@ -1,0 +1,12 @@
+# The shop's Worker. Written by hand; the vars marked below are rendered from the profiles.
+name = "shop"
+main = "web/worker.ts"
+compatibility_date = "2026-12-01"
+
+[env.production]
+routes = [{ pattern = "shop.example.com/*", zone_name = "shop.example.com" }]
+
+[env.production.vars]
+APEX = "shop.example.com" # rendered: environment.apex
+STORAGE_BUCKET = "shop-production-objects"
+CSP_CONNECT = ["https://api.stripe.com", "wss://*.shop.example.com"]

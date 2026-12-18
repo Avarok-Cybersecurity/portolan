@@ -54,6 +54,13 @@ enum Command {
         #[arg(long)]
         today: Option<String>,
     },
+    /// Write the deployment files rendered from the profiles, or with --check report drift.
+    Render {
+        #[arg(long, default_value = ".")]
+        root: PathBuf,
+        #[arg(long)]
+        check: bool,
+    },
     /// Write the generated files (the profile JSON Schema), or with --check report drift.
     Gen {
         #[arg(long, default_value = ".")]
@@ -108,6 +115,7 @@ fn main() -> ExitCode {
             today,
         } => cmd_check::check(root, format, today),
         Command::Baseline { root, grow, today } => cmd_check::baseline(root, grow, today),
+        Command::Render { root, check } => cmd_check::render(root, check),
         Command::Gen { root, check } => cmd_check::generate(root, check),
     };
     match result {

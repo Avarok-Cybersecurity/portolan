@@ -1,0 +1,15 @@
+{
+  "csp": {
+    "connect_src": "https://api.stripe.com wss://*.shop.example.com"
+  },
+  "relay": {
+    "hosts": [
+      "relay1.shop.example.com",
+      "relay2.shop.example.com"
+    ]
+  },
+  "storage": {
+    "bucket": "shop-production-objects",
+    "region": "eu-west-1"
+  }
+}

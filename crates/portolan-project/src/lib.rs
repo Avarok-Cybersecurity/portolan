@@ -4,6 +4,7 @@
 pub mod baseline;
 pub mod config;
 pub mod output;
+pub mod render;
 pub mod scan;
 mod scan_config;
 mod tree;
@@ -138,6 +139,9 @@ pub fn check(tree: &dyn SourceTree, inputs: &CheckInputs) -> Report {
     }
     diags.extend(check_coverage(&l.model, &observed));
     diags.extend(drift(tree, &l));
+    if !l.diags.iter().any(Diagnostic::is_error) {
+        diags.extend(render::drift(tree, &l));
+    }
     let summary = format!(
         "{} .ports files, {} ports, {} adapters, {} operations, {} profiles, {} sources checked",
         l.ports_files.len(),

@@ -26,6 +26,7 @@ portolan-check = { path = "crates/portolan-check" }
 portolan-gen = { path = "crates/portolan-gen" }
 portolan-project = { path = "crates/portolan-project" }
 portolan-selftest = { path = "crates/portolan-selftest" }
+portolan-render = { path = "crates/portolan-render" }
 portolan-scan = { path = "crates/portolan-scan" }
 syn = { version = "2.0.119", default-features = false, features = ["full", "visit", "parsing", "printing"] }
 proc-macro2 = { version = "1.0.106", default-features = false, features = ["span-locations"] }

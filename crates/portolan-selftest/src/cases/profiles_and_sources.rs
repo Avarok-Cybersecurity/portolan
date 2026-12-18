@@ -1,6 +1,6 @@
 //! Profile, scan, output and coverage codes (P03xx-P06xx).
 
-use super::{Case, EDGE, LEAK, PR};
+use super::{Case, EDGE, LEAK, PR, R, T};
 use crate::corpus::Edit::{Put, Remove, Replace};
 use portolan_syntax::Code::*;
 
@@ -124,6 +124,22 @@ pub const CASES: &[Case] = &[
             "gen/profile.schema.json",
             "\"title\": \"portolan profile\"",
             "\"title\": \"edited\"",
+        )],
+    ),
+    (
+        BadRenderSpec,
+        &[Replace(
+            T,
+            "\"environment.apex\"\n\"services",
+            "\"environment.apexx\"\n\"services",
+        )],
+    ),
+    (
+        ShellDefault,
+        &[Replace(
+            R,
+            "\"wss://*.{environment.apex}\"",
+            "\"wss://${RELAY_HOST:-relay.local}\"",
         )],
     ),
     (

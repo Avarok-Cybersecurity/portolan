@@ -38,6 +38,7 @@ adapter vps-relay implements relay@1, edge@1 {
   params { hosts: list<Hostname>, ssh_user: string @class(enum), }
   secrets { RELAY_SHARED_SECRET @class(secret), }
   facts { max_datagram_bytes = 1200, }
+  provides { csp_connect = ["wss://*.{environment.apex}"], }
 }
 
 adapter managed-relay implements relay@1 {

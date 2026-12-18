@@ -84,6 +84,8 @@ codes! {
     UnparsedSource = "P0405", "a scanned source file does not parse, so it cannot be checked";
     // P05xx: generated and rendered outputs.
     OutputDrift = "P0501", "a generated or rendered file differs from what its sources produce";
+    BadRenderSpec = "P0502", "a render spec names an unknown profile, path, format or source, or asks for keys mode outside TOML";
+    ShellDefault = "P0503", "a rendered value contains `${...}`; a missing value must fail, never fall back";
     // P06xx: suites and adapter coverage.
     PortWithoutAdapter = "P0601", "a declared port has no adapter";
     BadManifest = "P0602", "a suite manifest is missing or is not `{\"cases\": [...]}` JSON";

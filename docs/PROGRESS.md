@@ -96,6 +96,8 @@ again), and the CI run.
 - Gate-level control through the binary: hand-editing one value in the generated schema makes
   `gen --check` exit 1 with a diagnostic at `portolan.toml`; regenerating makes it exit 0.
 
+- CI: [run 50322397012](https://github.com/Avarok-Cybersecurity/portolan/actions/runs/50322397012), green on the first run.
+
 **Deviation, recorded:** the OTel semantic-convention YAML output listed for T2 in the design is
 deferred to T5 (code generation), where the instrumentation wrappers that emit those signals are
 generated from the same metric declarations.
@@ -121,6 +123,7 @@ generated from the same metric declarations.
 - `check` also verifies that every adapter's vendor is described in `portolan.toml`.
 
 **Evidence**
+- CI: [run 50325021689](https://github.com/Avarok-Cybersecurity/portolan/actions/runs/50325021689), green on the first run.
 - 95 tests. Scanner tests pair each rule with a case where it must stay silent (the vendor's
   own adapter, a sibling directory with a similar name, doc comments, test modules, a value
   that only shares a prefix) and assert the exact text each span covers.
@@ -135,3 +138,30 @@ generated from the same metric declarations.
 - End to end on a copy of the example: a vendor import, a deployment literal and a forbidden
   call each fail `check`; `baseline` refuses them without `--grow`; with `--grow` they pass;
   deleting one site makes its entry stale (`P0404` pointing at its line in the baseline).
+
+## T4: rendering
+
+**Built**
+- `portolan-render`: `[[render]]` specs map output keys to profile paths or to
+  `union(provides.<key>)` across the adapters a profile binds, with `{path}` placeholders filled
+  from the profile (the CSP connect list is the worked example). Whole files in TOML, JSON or
+  YAML; keys mode rewrites only the owned keys of a hand-written TOML file through `toml_edit`,
+  keeping everything else and each replaced value's comment.
+- `portolan render` and `render --check`; `check` includes render drift. Drift is reported at
+  the render entry, or at the one key mapping, in `portolan.toml`.
+- Refusals: `${...}` in any rendered value (`P0503`); unknown profiles, paths and sources, and
+  keys mode outside TOML (`P0502`). The YAML writer quotes keys YAML 1.1 would read as
+  booleans, nulls or numbers (`on`, `no`, `443`).
+- The example renders `deploy/production.json`, `deploy/compose.production.yaml` and the owned
+  vars of a hand-written `deploy/wrangler.toml`. The self-test covers all 60 codes.
+
+**Evidence**
+- 6 render tests over the example, including the design's own check: hand-editing a rendered key
+  fails `render --check`, pointing at that key's mapping line. One profile change (the apex)
+  is reported in all four outputs that use it, and in no others.
+- Negative controls, each verified applied and restored with `cmp`:
+  - not comparing owned keys: two render tests turn red;
+  - dropping a replaced value's comment: the idempotence and keys-mode tests turn red;
+  - not refusing `${...}`: `--self-test` reports `NotDetected(ShellDefault)` and exits 1;
+  - not quoting ambiguous YAML keys: the writer's unit test turns red;
+  - not comparing whole files: two render tests turn red.

@@ -101,7 +101,7 @@ pub enum CmpOp {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Value {
     Ident(Ident),
-    /// The literal text (`30s`, `2MiB`, `0.25`); interpreted by the model.
+    /// The literal text (`30s`, `1_000`, `0.25`); checked by the parser, interpreted by the model.
     Number(Ident),
     /// The unescaped contents.
     Str(String, Span),

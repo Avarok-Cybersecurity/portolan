@@ -30,6 +30,9 @@ embed!(
     "src/adapters/managed_relay/lib.rs",
     "web/adapters/stripe/index.ts",
     "web/adapters/fake-payments/index.ts",
+    "deploy/production.json",
+    "deploy/compose.production.yaml",
+    "deploy/wrangler.toml",
 );
 
 /// The date the corpus is judged at, so its provisional readiness records never expire.

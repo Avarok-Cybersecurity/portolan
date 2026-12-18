@@ -22,6 +22,7 @@ adapter stripe implements payments@1 {
   lang: ts; module: "web/adapters/stripe"; vendor: stripe;
   params { portal: string @class(id) @deployment, }
   secrets { STRIPE_SECRET_KEY @class(secret), STRIPE_WEBHOOK_SECRET @class(secret), }
+  provides { csp_connect = ["https://api.stripe.com"], }
 }
 
 adapter fake implements payments@1 {

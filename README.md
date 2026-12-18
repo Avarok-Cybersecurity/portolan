@@ -20,8 +20,24 @@ portolan then checks that the code and the environments agree with those declara
 - rendered deployment files are up to date with the profiles they come from.
 
 Existing violations can be recorded in a ratchet baseline: new ones fail, fixed ones must be
-removed from it. `portolan check --self-test` proves each check can fail, against a built-in
-corpus with one passing and one failing case per check.
+removed from it. `portolan --self-test` proves each check can fail, against a built-in corpus
+with one passing project and one failing edit per diagnostic code.
+
+## Usage
+
+```sh
+portolan check                 # declarations, profiles, sources, coverage, generated and rendered files
+portolan check --format sarif  # or json; text by default
+portolan gen                   # write the profile JSON Schema (gen --check reports drift)
+portolan render                # write the deployment files (render --check reports drift)
+portolan baseline              # record existing scan findings; counts only go down without --grow
+portolan fmt                   # format .ports files (fmt --check reports)
+portolan --self-test           # prove this build detects every diagnostic
+```
+
+`portolan.toml` at the project root says where everything is; [docs/LANGUAGE.md](docs/LANGUAGE.md)
+describes it, the `.ports` language and profiles. [examples/shop](examples/shop) is a complete
+project.
 
 ## Design
 
