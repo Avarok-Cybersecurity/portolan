@@ -176,5 +176,7 @@ pub struct Adapter {
     pub facts: Vec<(String, Literal)>,
     pub provides: Vec<(String, Literal)>,
     pub composite: bool,
+    /// Declared before its module exists: bindable only with a dated `planned` readiness.
+    pub planned: bool,
     pub loc: Loc,
 }

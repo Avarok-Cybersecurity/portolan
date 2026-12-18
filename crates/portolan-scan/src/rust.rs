@@ -135,9 +135,13 @@ impl<'ast> Visit<'ast> for Collector {
         self.push(SiteKind::Path, e.ident.to_string(), e.ident.span());
     }
 
+    /// A crate reached without `use` is written `krate::item` or `::krate`. A lone segment is a
+    /// local, a parameter or something already imported (and reported at its `use`).
     fn visit_path(&mut self, p: &'ast syn::Path) {
-        let text: Vec<String> = p.segments.iter().map(|s| s.ident.to_string()).collect();
-        self.push(SiteKind::Path, text.join("::"), p.span());
+        if p.segments.len() > 1 || p.leading_colon.is_some() {
+            let text: Vec<String> = p.segments.iter().map(|s| s.ident.to_string()).collect();
+            self.push(SiteKind::Path, text.join("::"), p.span());
+        }
         visit::visit_path(self, p);
     }
 

@@ -132,3 +132,61 @@ fn sharing_a_binding_requires_the_same_adapter() {
         &[UnknownKey],
     );
 }
+
+fn expect_local(local: &str, codes: &[portolan_syntax::Code]) {
+    let (got, text) = run(PRODUCTION, local);
+    assert_eq!(got, codes, "{text}");
+}
+
+#[test]
+fn p0311_planned_adapters_are_bound_only_as_planned() {
+    let planned = edit(
+        LOCAL,
+        "adapter = \"local-disk\"\ncriticality = \"critical\"\nparams = { root = \"./data/objects\" }",
+        "adapter = \"minio\"\ncriticality = \"critical\"\nparams = { endpoint = \"minio.local\", bucket = \"shop\" }",
+    );
+    expect_local(&planned, &[NotReady]);
+    let dated = edit(
+        &planned,
+        "indicator = \"operation.success_ratio\" }\nreadiness = { state = \"provisional\"",
+        "indicator = \"operation.success_ratio\" }\nreadiness = { state = \"planned\"",
+    );
+    expect_local(&dated, &[]);
+    expect_local(
+        &edit(
+            &dated,
+            "state = \"planned\", expires = 2027-06-30",
+            "state = \"planned\", expires = 2026-12-01",
+        ),
+        &[NotReady],
+    );
+    let built_as_planned = edit(
+        PRODUCTION,
+        "state = \"provisional\", expires = 2027-06-30 }\n\n[ports.payments]",
+        "state = \"planned\", expires = 2027-06-30 }\n\n[ports.payments]",
+    );
+    expect(&built_as_planned, &[NotReady]);
+}
+
+#[test]
+fn a_binding_may_share_a_composite_that_has_its_adapter_as_a_member() {
+    let chain = edit(
+        PRODUCTION,
+        "adapter = \"vps-relay\"\ncriticality = \"degradable\"",
+        "adapter = \"relay-chain\"\nmembers = [\"vps-relay\", \"managed-relay\"]\ncriticality = \"degradable\"",
+    );
+    let chain = edit(
+        &chain,
+        "secrets = [\"RELAY_SHARED_SECRET\"]",
+        "secrets = [\"RELAY_SHARED_SECRET\", \"RELAY_API_TOKEN\"]",
+    );
+    expect(&chain, &[]);
+    expect(
+        &edit(
+            &chain,
+            "members = [\"vps-relay\", \"managed-relay\"]",
+            "members = [\"managed-relay\"]",
+        ),
+        &[BadAdapter],
+    );
+}

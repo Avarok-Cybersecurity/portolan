@@ -10,6 +10,11 @@ pub trait SourceTree {
     fn list(&self, dir: &str) -> Vec<String>;
     /// A file or a directory exists at `path`.
     fn exists(&self, path: &str) -> bool;
+    /// [`SourceTree::list`] without the paths `skip` refuses. A tree that walks directories
+    /// overrides this to skip whole directories rather than filter their contents.
+    fn list_except(&self, dir: &str, skip: &dyn Fn(&str) -> bool) -> Vec<String> {
+        self.list(dir).into_iter().filter(|p| !skip(p)).collect()
+    }
 }
 
 /// An in-memory tree.

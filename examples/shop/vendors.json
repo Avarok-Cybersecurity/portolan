@@ -1,0 +1,5 @@
+{
+  "aws": { "imports": ["aws_sdk_s3", "aws_config", "@aws-sdk/"], "hosts": ["amazonaws.com"], "identifiers": [] },
+  "relaycorp": { "imports": ["relaycorp_client"], "hosts": ["api.relaycorp.example"], "identifiers": [] },
+  "stripe": { "imports": ["stripe", "@stripe/"], "hosts": ["api.stripe.com", "js.stripe.com"], "identifiers": ["Stripe"] }
+}

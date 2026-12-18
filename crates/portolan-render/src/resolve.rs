@@ -40,6 +40,15 @@ pub fn resolve(
                 Some(sep) => Value::String(items.join(sep)),
                 None => Value::Array(items.into_iter().map(Value::String).collect()),
             }),
+            Source::Text(parts) => at(root, parts).and_then(scalar).map(Value::String),
+            Source::Join { path, sep } => at(root, path)
+                .and_then(|n| match &n.val {
+                    PVal::Array(items) => items.iter().map(scalar).collect::<Option<Vec<_>>>(),
+                    _ => None,
+                })
+                .map(|items| Value::String(items.join(sep))),
+            Source::Json(parts) => at(root, parts).map(|n| Value::String(json(n).to_string())),
+            Source::Format(template) => fill(template, root).map(Value::String),
         };
         match v {
             Some(v) if has_shell_default(&v) => diags.push(
@@ -115,6 +124,22 @@ fn union(root: &PNode, model: &Model, key: &str) -> Option<Vec<String>> {
     Some(out)
 }
 
+fn at<'a>(root: &'a PNode, parts: &[String]) -> Option<&'a PNode> {
+    let refs: Vec<&str> = parts.iter().map(String::as_str).collect();
+    root.path(&refs)
+}
+
+/// A string, number, boolean or date as text; `None` for lists and tables.
+fn scalar(n: &PNode) -> Option<String> {
+    match &n.val {
+        PVal::Str(s) | PVal::Date(s) => Some(s.clone()),
+        PVal::Int(i) => Some(i.to_string()),
+        PVal::Float(f) => Some(f.to_string()),
+        PVal::Bool(b) => Some(b.to_string()),
+        PVal::Array(_) | PVal::Table(_) => None,
+    }
+}
+
 /// `wss://*.{environment.apex}` with the profile's apex.
 /// A `${...}` is left as written, for the shell-default refusal to report.
 fn fill(template: &str, root: &PNode) -> Option<String> {
@@ -127,12 +152,7 @@ fn fill(template: &str, root: &PNode) -> Option<String> {
         let close = rest[open..].find('}')? + open;
         out.push_str(&rest[..open]);
         let path: Vec<&str> = rest[open + 1..close].split('.').collect();
-        let v = root.path(&path)?;
-        match &v.val {
-            PVal::Str(s) => out.push_str(s),
-            PVal::Int(i) => out.push_str(&i.to_string()),
-            _ => return None,
-        }
+        out.push_str(&scalar(root.path(&path)?)?);
         rest = &rest[close + 1..];
     }
     out.push_str(rest);

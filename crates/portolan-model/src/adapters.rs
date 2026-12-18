@@ -65,6 +65,7 @@ pub fn lower_adapter(
         secrets: Vec::new(),
         facts: Vec::new(),
         provides: Vec::new(),
+        planned: false,
         composite: false,
         loc,
     };
@@ -110,6 +111,7 @@ pub fn lower_adapter(
                     .collect()
             }
             AdapterItem::Members(_) => out.composite = true,
+            AdapterItem::Planned(_) => out.planned = true,
         }
     }
     let mut missing = Vec::new();

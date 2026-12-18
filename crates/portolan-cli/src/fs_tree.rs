@@ -23,6 +23,35 @@ impl SourceTree for FsTree {
     fn exists(&self, path: &str) -> bool {
         self.root.join(path).exists()
     }
+
+    fn list_except(&self, dir: &str, skip: &dyn Fn(&str) -> bool) -> Vec<String> {
+        let mut out = Vec::new();
+        walk_except(&self.root, &self.root.join(dir), skip, &mut out);
+        out.sort();
+        out
+    }
+}
+
+/// A walk that never enters a skipped directory (`node_modules` is never read, only named).
+fn walk_except(root: &Path, dir: &Path, skip: &dyn Fn(&str) -> bool, out: &mut Vec<String>) {
+    let Ok(entries) = std::fs::read_dir(dir) else {
+        return;
+    };
+    for e in entries.flatten() {
+        let p = e.path();
+        let Ok(rel) = p.strip_prefix(root) else {
+            continue;
+        };
+        let rel = rel.to_string_lossy().replace('\\', "/");
+        if skip(&rel) {
+            continue;
+        }
+        if e.file_type().is_ok_and(|t| t.is_dir()) {
+            walk_except(root, &p, skip, out);
+        } else if e.file_type().is_ok_and(|t| t.is_file()) {
+            out.push(rel);
+        }
+    }
 }
 
 fn walk(root: &Path, dir: &Path, out: &mut Vec<String>) {

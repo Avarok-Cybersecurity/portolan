@@ -6,7 +6,7 @@ pub mod config;
 pub mod output;
 pub mod render;
 pub mod scan;
-mod scan_config;
+pub mod scan_config;
 mod tree;
 
 pub use tree::{MemTree, SourceTree};
@@ -55,7 +55,9 @@ pub fn load(tree: &dyn SourceTree) -> Result<Loaded, Report> {
             summary: "nothing checked".into(),
         });
     };
-    let config = match config::load(&text, config_file) {
+    let config = match config::load(&text, config_file)
+        .and_then(|c| vendors_from_file(tree, c, config_file))
+    {
         Ok(c) => c,
         Err(diags) => {
             return Err(Report {
@@ -100,6 +102,30 @@ pub fn load(tree: &dyn SourceTree) -> Result<Loaded, Report> {
         profile_files,
         diags,
     })
+}
+
+/// Fills `scan.rules.vendors` from the registry file `scan.vendors` names, if it names one.
+fn vendors_from_file(
+    tree: &dyn SourceTree,
+    mut c: config::Config,
+    file: FileId,
+) -> Result<config::Config, Vec<Diagnostic>> {
+    let Some((path, at)) = c.scan.vendors_file.clone() else {
+        return Ok(c);
+    };
+    let fail = |msg: String| {
+        vec![Diagnostic::error(
+            Code::BadConfig,
+            msg,
+            Label::new(file, at, "named here"),
+        )]
+    };
+    let text = tree
+        .read(&path)
+        .ok_or_else(|| fail(format!("the vendor registry `{path}` does not exist")))?;
+    c.scan.rules.vendors =
+        scan_config::vendors_json(&text).map_err(|e| fail(format!("`{path}`: {e}")))?;
+    Ok(c)
 }
 
 fn files_in(tree: &dyn SourceTree, dirs: &[String], ext: &str) -> Vec<String> {

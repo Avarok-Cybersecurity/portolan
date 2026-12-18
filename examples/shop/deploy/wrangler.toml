@@ -8,5 +8,10 @@ routes = [{ pattern = "shop.example.com/*", zone_name = "shop.example.com" }]
 
 [env.production.vars]
 APEX = "shop.example.com" # rendered: environment.apex
+# The bucket is the profile's: rename it there.
 STORAGE_BUCKET = "shop-production-objects"
 CSP_CONNECT = ["https://api.stripe.com", "wss://*.shop.example.com"]
+PUBLIC_ORIGIN = "https://shop.example.com"
+INDEXED = "true"
+RELAY_HOSTS = "relay1.shop.example.com,relay2.shop.example.com"
+PRIVACY_HIDE = '{"account_id":false,"client_ip":true}'

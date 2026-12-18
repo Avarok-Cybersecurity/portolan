@@ -229,6 +229,92 @@
           "additionalProperties": false,
           "properties": {
             "adapter": {
+              "const": "minio",
+              "description": "Any S3-compatible server. Declared ahead of its module: profiles may bind it only as planned."
+            },
+            "criticality": {
+              "$ref": "#/$defs/criticality"
+            },
+            "params": {
+              "additionalProperties": false,
+              "properties": {
+                "bucket": {
+                  "type": "string"
+                },
+                "endpoint": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "endpoint",
+                "bucket"
+              ],
+              "type": "object"
+            },
+            "readiness": {
+              "$ref": "#/$defs/readiness"
+            },
+            "require": {
+              "additionalProperties": false,
+              "properties": {
+                "delete": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "timeout": {
+                      "pattern": "^[0-9]+(ms|s|m|h|d)$",
+                      "type": "string"
+                    }
+                  },
+                  "type": "object"
+                },
+                "get": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "timeout": {
+                      "pattern": "^[0-9]+(ms|s|m|h|d)$",
+                      "type": "string"
+                    }
+                  },
+                  "type": "object"
+                },
+                "head": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "timeout": {
+                      "pattern": "^[0-9]+(ms|s|m|h|d)$",
+                      "type": "string"
+                    }
+                  },
+                  "type": "object"
+                },
+                "put": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "timeout": {
+                      "pattern": "^[0-9]+(ms|s|m|h|d)$",
+                      "type": "string"
+                    }
+                  },
+                  "type": "object"
+                }
+              },
+              "type": "object"
+            },
+            "slo": {
+              "$ref": "#/$defs/slo"
+            }
+          },
+          "required": [
+            "adapter",
+            "criticality",
+            "params"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "properties": {
+            "adapter": {
               "const": "replicated",
               "description": "Writes to every member, reads from the first that answers."
             },
@@ -239,6 +325,7 @@
               "items": {
                 "enum": [
                   "local-disk",
+                  "minio",
                   "s3"
                 ]
               },
@@ -629,6 +716,109 @@
           "additionalProperties": false,
           "properties": {
             "adapter": {
+              "const": "relay-chain",
+              "description": "Our relay hosts first, the managed relay when they are down. When it is bound, the edge may\nstill share the relay binding: its first member serves the edge too."
+            },
+            "criticality": {
+              "$ref": "#/$defs/criticality"
+            },
+            "members": {
+              "items": {
+                "enum": [
+                  "managed-relay",
+                  "vps-relay"
+                ]
+              },
+              "minItems": 1,
+              "type": "array"
+            },
+            "params": {
+              "additionalProperties": false,
+              "properties": {
+                "hosts": {
+                  "items": {
+                    "$ref": "#/$defs/shop.common.Hostname"
+                  },
+                  "type": "array"
+                },
+                "ssh_user": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "hosts",
+                "ssh_user"
+              ],
+              "type": "object"
+            },
+            "readiness": {
+              "$ref": "#/$defs/readiness"
+            },
+            "require": {
+              "additionalProperties": false,
+              "properties": {
+                "mint": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "timeout": {
+                      "pattern": "^[0-9]+(ms|s|m|h|d)$",
+                      "type": "string"
+                    }
+                  },
+                  "type": "object"
+                }
+              },
+              "type": "object"
+            },
+            "secrets": {
+              "items": {
+                "anyOf": [
+                  {
+                    "enum": [
+                      "RELAY_SHARED_SECRET",
+                      "RELAY_API_TOKEN"
+                    ]
+                  },
+                  {
+                    "additionalProperties": false,
+                    "properties": {
+                      "name": {
+                        "enum": []
+                      },
+                      "required": {
+                        "const": false
+                      }
+                    },
+                    "required": [
+                      "name",
+                      "required"
+                    ],
+                    "type": "object"
+                  }
+                ]
+              },
+              "maxItems": 2,
+              "minItems": 2,
+              "type": "array",
+              "uniqueItems": true
+            },
+            "slo": {
+              "$ref": "#/$defs/slo"
+            }
+          },
+          "required": [
+            "adapter",
+            "criticality",
+            "params",
+            "secrets",
+            "members"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "properties": {
+            "adapter": {
               "const": "vps-relay",
               "description": "One host type serves both ports: the relay hosts also run the edge."
             },
@@ -778,7 +968,10 @@
           "type": "string"
         },
         "state": {
-          "const": "provisional"
+          "enum": [
+            "provisional",
+            "planned"
+          ]
         }
       },
       "required": [

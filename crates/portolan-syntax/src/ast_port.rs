@@ -152,6 +152,8 @@ pub enum AdapterItem {
     Provides(Vec<(Ident, Value)>, Span),
     /// A composite adapter: the profile lists member adapters of the same port.
     Members(Span),
+    /// `planned;`: the adapter is declared before its module exists.
+    Planned(Span),
 }
 
 /// `profile sections { name: Type, … }`: the non-port top-level tables of every profile.

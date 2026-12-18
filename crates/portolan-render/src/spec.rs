@@ -24,6 +24,14 @@ pub enum Source {
     Path(Vec<String>),
     /// `union(provides.<key>)`, or joined into one string with `union(provides.<key>, "<sep>")`.
     Union { key: String, sep: Option<String> },
+    /// `text(<path>)`: a scalar as a string, for files whose values are all strings.
+    Text(Vec<String>),
+    /// `join(<path>, "<sep>")`: a list of scalars as one string.
+    Join { path: Vec<String>, sep: String },
+    /// `json(<path>)`: the value as compact JSON text.
+    Json(Vec<String>),
+    /// `format("https://{environment.apex}")`: a string with profile scalars filled in.
+    Format(String),
 }
 
 #[derive(Debug, Clone)]
@@ -120,7 +128,7 @@ fn one(item: &PNode, file: FileId, diags: &mut Vec<Diagnostic>) -> Option<Spec> 
             for (out, ks, src) in k.entries() {
                 match src.as_str().and_then(source) {
                     Some(source) => keys.push(KeySpec { out: out.split('.').map(str::to_string).collect(), source, at: ks.to(src.span) }),
-                    None => diags.push(err(file, src.span, "a source is a profile path, `union(provides.<key>)` or `union(provides.<key>, \"<separator>\")`")),
+                    None => diags.push(err(file, src.span, "a source is a profile path, `union(provides.<key>[, \"<sep>\"])`, `text(<path>)`, `join(<path>, \"<sep>\")`, `json(<path>)` or `format(\"…{<path>}…\")`")),
                 }
             }
         }
@@ -152,6 +160,31 @@ fn source(text: &str) -> Option<Source> {
             sep: c.get(2).map(|m| m.as_str().to_string()),
         });
     }
+    let call = regex::Regex::new(r#"^(text|join|json|format)\((.*)\)$"#).ok()?;
+    if let Some(c) = call.captures(text) {
+        let args = &c[2];
+        return match &c[1] {
+            "text" => path(args).map(Source::Text),
+            "json" => path(args).map(Source::Json),
+            "format" => quoted(args).map(|t| Source::Format(t.to_string())),
+            _ => {
+                let (p, sep) = args.split_once(',')?;
+                Some(Source::Join {
+                    path: path(p.trim())?,
+                    sep: quoted(sep.trim())?.to_string(),
+                })
+            }
+        };
+    }
+    path(text).map(Source::Path)
+}
+
+fn quoted(text: &str) -> Option<&str> {
+    let inner = text.strip_prefix('"')?.strip_suffix('"')?;
+    (!inner.contains('"')).then_some(inner)
+}
+
+fn path(text: &str) -> Option<Vec<String>> {
     let parts: Vec<String> = text.split('.').map(str::to_string).collect();
     parts
         .iter()
@@ -160,7 +193,7 @@ fn source(text: &str) -> Option<Source> {
                 && p.chars()
                     .all(|c| c.is_ascii_alphanumeric() || c == '_' || c == '-')
         })
-        .then_some(Source::Path(parts))
+        .then_some(parts)
 }
 
 fn err(file: FileId, span: Span, msg: &str) -> Diagnostic {

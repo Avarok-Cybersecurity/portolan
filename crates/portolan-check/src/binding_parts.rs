@@ -1,7 +1,6 @@
 //! The parts of a binding checked beyond its adapter: SLO, tightened requirements, composite
 //! members and readiness.
 
-use crate::CheckInputs;
 use crate::ptree::{PNode, PVal};
 use crate::values::PCx;
 use portolan_model::{Adapter, lit};
@@ -175,49 +174,6 @@ pub fn check_members(
                     );
                 }
             }
-        }
-    }
-}
-
-pub fn check_readiness(
-    cx: &mut PCx<'_>,
-    port: &str,
-    at: Span,
-    node: Option<&PNode>,
-    adapter: &Adapter,
-    inputs: &CheckInputs,
-    path: &str,
-) {
-    if inputs
-        .ready
-        .contains(&(adapter.name.clone(), port.to_string()))
-    {
-        return;
-    }
-    let provisional = node.and_then(|n| {
-        let state = n.get("state").and_then(PNode::as_str);
-        let expires = n.get("expires").and_then(|e| match &e.val {
-            PVal::Date(d) | PVal::Str(d) => Some(d.clone()),
-            _ => None,
-        });
-        (state == Some("provisional"))
-            .then_some(expires)
-            .flatten()
-            .map(|e| (e, n.span))
-    });
-    match provisional {
-        Some((expires, _)) if expires.as_str() > inputs.today.as_str() => {}
-        Some((expires, span)) => {
-            let msg = format!("the provisional readiness of `{path}` expired on {expires}");
-            cx.err(Code::NotReady, msg, span, "expired").hint = Some(format!(
-                "make `{}` ready for `{port}`, or extend the date deliberately",
-                adapter.name
-            ));
-        }
-        None => {
-            let msg = format!("adapter `{}` is not ready for `{port}`", adapter.name);
-            cx.err(Code::NotReady, msg, at, "not ready").hint =
-                Some("run its suites to record readiness, or add `readiness = { state = \"provisional\", expires = YYYY-MM-DD }`".into());
         }
     }
 }

@@ -37,7 +37,7 @@ pub fn check_coverage(model: &Model, observed: &Observed) -> Vec<Diagnostic> {
         check_suite(port, observed, &mut diags);
     }
     for a in model.adapters.values() {
-        if !observed.existing_paths.contains(&a.module) {
+        if !a.planned && !observed.existing_paths.contains(&a.module) {
             let msg = format!(
                 "adapter `{}` points at `{}`, which does not exist",
                 a.name, a.module

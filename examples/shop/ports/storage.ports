@@ -53,6 +53,13 @@ adapter local-disk implements object-store@1 {
   facts { max_object_bytes = 1073741824, consistency = strong, }
 }
 
+/// Any S3-compatible server. Declared ahead of its module: profiles may bind it only as planned.
+adapter minio implements object-store@1 {
+  lang: rust; module: "src/adapters/minio"; vendor: none; planned;
+  params { endpoint: string @class(host) @deployment, bucket: string @class(enum), }
+  facts { max_object_bytes = 5000000000000, consistency = strong, }
+}
+
 /// Writes to every member, reads from the first that answers.
 adapter replicated implements object-store@1 {
   lang: rust; module: "src/adapters/replicated"; vendor: none; members;

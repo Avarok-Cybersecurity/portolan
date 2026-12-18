@@ -200,3 +200,12 @@ fn a_plain_use_underlines_the_whole_path() {
         )]
     );
 }
+
+#[test]
+fn a_local_named_like_a_crate_is_not_an_import() {
+    let src = "fn f(stripes: Vec<usize>, m: Vec<u8>) {\n    for stripe in stripes { let _ = m[stripe]; }\n}\nfn g() { let _ = ::stripe::Client::new; }\n";
+    assert_eq!(
+        scan("src/core/locks.rs", src),
+        vec![(Code::VendorOutsideAdapter, "::stripe::Client::new".into())]
+    );
+}

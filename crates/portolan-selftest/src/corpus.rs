@@ -11,6 +11,7 @@ macro_rules! embed {
 
 embed!(
     "portolan.toml",
+    "vendors.json",
     "ports/common.ports",
     "ports/storage.ports",
     "ports/payments.ports",
@@ -26,6 +27,7 @@ embed!(
     "src/adapters/s3/lib.rs",
     "src/adapters/disk/lib.rs",
     "src/adapters/replicated/lib.rs",
+    "src/adapters/relay_chain/lib.rs",
     "src/adapters/vps/lib.rs",
     "src/adapters/managed_relay/lib.rs",
     "web/adapters/stripe/index.ts",

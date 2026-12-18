@@ -2,8 +2,9 @@
 //! tightened requirements, composite members and readiness.
 
 use crate::CheckInputs;
-use crate::binding_parts::{check_members, check_readiness, check_require, check_slo};
+use crate::binding_parts::{check_members, check_require, check_slo};
 use crate::ptree::{PNode, PVal};
+use crate::readiness::check_readiness;
 use crate::values::PCx;
 use portolan_model::Adapter;
 use portolan_syntax::{Code, Span};
@@ -212,7 +213,8 @@ fn check_secrets(
 }
 
 /// `shares = "<port>"`: this binding uses the params and secrets of another binding of the same
-/// adapter in this profile, so a host serving several ports is described once.
+/// adapter in this profile, or of a composite that has it as a member, so a host serving several
+/// ports is described once.
 fn check_shares(
     cx: &mut PCx<'_>,
     port: &str,

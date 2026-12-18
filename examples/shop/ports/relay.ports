@@ -41,6 +41,14 @@ adapter vps-relay implements relay@1, edge@1 {
   provides { csp_connect = ["wss://*.{environment.apex}"], }
 }
 
+/// Our relay hosts first, the managed relay when they are down. When it is bound, the edge may
+/// still share the relay binding: its first member serves the edge too.
+adapter relay-chain implements relay@1 {
+  lang: rust; module: "src/adapters/relay_chain"; vendor: none; members;
+  params { hosts: list<Hostname>, ssh_user: string @class(enum), }
+  secrets { RELAY_SHARED_SECRET @class(secret), RELAY_API_TOKEN @class(secret), }
+}
+
 adapter managed-relay implements relay@1 {
   lang: rust; module: "src/adapters/managed_relay"; vendor: relaycorp;
   secrets { RELAY_API_TOKEN @class(secret), }

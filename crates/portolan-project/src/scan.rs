@@ -19,6 +19,7 @@ pub fn profiles_and_sources(
         .deployment_values
         .into_iter()
         .map(|(_, v)| v.text)
+        .filter(|v| !portolan_scan::is_loopback(v))
         .collect();
     deployment.sort();
     deployment.dedup();
@@ -91,12 +92,14 @@ pub fn findings(
                 .push(a.module.clone());
         }
     }
+    let exclude = &l.config.scan.exclude;
+    let skip = |p: &str| portolan_scan::glob::excluded(exclude, p);
     let mut paths: Vec<String> = l
         .config
         .scan
         .roots
         .iter()
-        .flat_map(|r| tree.list(r))
+        .flat_map(|r| tree.list_except(r, &skip))
         .filter(|p| is_source(p))
         .collect();
     paths.sort();

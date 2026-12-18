@@ -166,3 +166,29 @@ generated from the same metric declarations.
   - not refusing `${...}`: `--self-test` reports `NotDetected(ShellDefault)` and exits 1;
   - not quoting ambiguous YAML keys: the writer's unit test turns red;
   - not comparing whole files: two render tests turn red.
+
+## C1 support (2026-12-18)
+
+What adopting portolan in its first real project needed, and nothing more:
+
+- `planned;` adapters: declared before their module exists, bindable only with a dated
+  `planned` readiness record, never confused with built ones (`P0311` both ways).
+- `scan.exclude` globs, pruned during the walk, so `node_modules` and `target` are never read.
+- `scan.vendors` may name a JSON registry file, the single source a project's other tools can
+  read too.
+- Render sources `text()`, `join()`, `json()` and `format()`, for files whose values are all
+  strings (Worker vars).
+- `shares` may name a composite binding that has the adapter as a member: a relay chain whose
+  first member also serves the edge.
+
+Defects the adoption found, each with a test that fails without its fix:
+
+- A lone Rust path segment (`m[stripe]`, a local) was read as an import of the `stripe` crate.
+  Only `krate::item` and `::krate` count now; `use` was always caught.
+- Keys mode re-inserted an owned key and lost the comment lines above it, even when the value
+  was unchanged. Values are now replaced in place.
+- A loopback value in a local profile (`localhost`, `127.0.0.1:3478`) made every loopback literal
+  in the code a deployment leak. Loopback values name the machine, never a deployment, and are no
+  longer deployment literals.
+
+110 tests; the self-test still covers all 60 codes.

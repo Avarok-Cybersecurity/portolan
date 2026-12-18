@@ -44,7 +44,7 @@ adapter     = "adapter" ident "implements" ident "@" INT ("," ident "@" INT)* an
 a_item      = "lang" ":" ident ";" | "module" ":" STRING ";" | "vendor" ":" ident ";"
             | "params" "{" (field ",")* "}" | "secrets" "{" (IDENT anno* ",")* "}"
             | ("facts" | "provides") "{" (ident "=" value (","|";"))* "}"
-            | "members" ";" ;
+            | "members" ";" | "planned" ";" ;
 
 sections    = "profile" "sections" "{" (field ",")* "}" ;
 rules       = "profile" "rules" "{" rule* "}" ;
@@ -99,13 +99,15 @@ readiness = { state = "provisional", expires = 2027-06-30 }
 
 [ports.edge]
 adapter = "vps-relay"
-shares = "relay"     # same adapter as [ports.relay]: its params and secrets are stated there
+shares = "relay"     # same adapter as [ports.relay], or a member of its composite: stated there
 criticality = "optional"
 ```
 
 Enum values are written in snake case (`PairingShard` becomes `pairing_shard`). A binding is
 accepted only if its adapter is recorded ready for the port, or carries an unexpired provisional
-readiness record. `profile rules` are evaluated per binding when they mention `binding`,
+readiness record. An adapter declared `planned;` has no module yet, so its module path is not
+checked; a profile may bind it only with `readiness = { state = "planned", expires = … }`, and a
+built adapter can never be bound as planned. `profile rules` are evaluated per binding when they mention `binding`,
 `adapter` or `port`, and once per profile otherwise.
 
 ## The project file
@@ -122,18 +124,26 @@ max_series_per_metric = 100             # the label cardinality budget
 
 [scan]
 roots = ["src", "web"]                  # sources scanned (.rs .ts .tsx .js .jsx .mjs .cjs .mts .cts)
+exclude = ["**/node_modules", "**/*.test.ts"]   # never read; `*` is one segment, `**` any number
 baseline = ".portolan/baseline.json"    # pre-existing findings, counted per (code, file, value)
+vendors = "vendors.json"                # the vendor registry: a JSON file, or inline tables below
 forbid = [{ path = "std::process", allowed_in = ["crates/cli"] }]
-
-[scan.vendors.aws]                      # one table per vendor an adapter declares
-imports = ["aws_sdk_s3", "@aws-sdk/"]   # crate paths and package specifiers (a trailing / is a prefix)
-hosts = ["amazonaws.com"]               # a literal naming the host or a subdomain of it
-identifiers = []                        # names only the vendor's SDK defines
 ```
+
+The vendor registry has one entry per vendor an adapter declares. In a file:
+
+```json
+{ "aws": { "imports": ["aws_sdk_s3", "@aws-sdk/"], "hosts": ["amazonaws.com"], "identifiers": [] } }
+```
+
+or inline, as `[scan.vendors.aws]` with the same three keys. `imports` are crate paths and
+package specifiers (a trailing `/` is a prefix), `hosts` match a literal naming the host or a
+subdomain of it, and `identifiers` are names only the vendor's SDK defines. Every key is
+required.
 
 The scanner reports a vendor's imports, hosts and identifiers outside the adapter modules that
 declare `vendor: <name>` (`P0401`), any deployment value from a profile written as a literal,
-even inside an adapter (`P0402`), and forbidden paths outside their allowed directories
+even inside an adapter, loopback values excepted (`P0402`), and forbidden paths outside their allowed directories
 (`P0403`). Test-only items (`#[cfg(test)]`, `#[test]`) and attributes, doc comments included,
 are not scanned. A file that does not parse fails (`P0405`) and can never be baselined.
 
@@ -155,7 +165,14 @@ mode = "keys"          # file: portolan writes the whole file; keys: only these 
 "env.production.vars.APEX" = "environment.apex"                        # a profile path
 "env.production.vars.CSP_CONNECT" = "union(provides.csp_connect)"      # a list
 "csp.connect_src" = 'union(provides.csp_connect, " ")'                 # joined into one string
+"vars.PUBLIC_ORIGIN" = 'format("https://{environment.apex}")'          # a string with scalars filled in
+"vars.INDEXED" = "text(environment.indexed)"                           # a scalar as text: "true"
+"vars.RELAY_HOSTS" = 'join(ports.relay.params.hosts, ",")'             # a list of scalars as text
+"vars.PRIVACY_HIDE" = "json(privacy.hide)"                             # any value as JSON text
 ```
+
+`text`, `join`, `json` and `format` exist for files whose values are all strings, such as
+Worker vars.
 
 `union(provides.<key>)` collects that `provides` entry from every adapter the profile binds
 (composite members included), fills `{path}` placeholders from the profile, and sorts and

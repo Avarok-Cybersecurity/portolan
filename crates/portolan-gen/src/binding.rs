@@ -26,7 +26,7 @@ pub fn defs(model: &Model, defs: &mut Map<String, Value>) {
             "additionalProperties": false,
             "required": ["state", "expires"],
             "properties": {
-                "state": { "const": "provisional" },
+                "state": { "enum": ["provisional", "planned"] },
                 "expires": { "type": "string", "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$" },
             },
         }),

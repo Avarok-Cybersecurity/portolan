@@ -6,7 +6,8 @@ fn the_example_project_resolves_without_diagnostics() {
     let (m, diags, map) = model(SHOP);
     assert!(diags.is_empty(), "{}", show(&map, &diags));
     assert_eq!(m.ports.len(), 4);
-    assert_eq!(m.adapters.len(), 7);
+    assert_eq!(m.adapters.len(), 9);
+    assert!(m.adapters["minio"].planned && !m.adapters["s3"].planned);
     assert_eq!(m.adapters["vps-relay"].implements, vec!["relay", "edge"]);
     let store = &m.ports["object-store"];
     assert!(store.fails_closed);

@@ -80,11 +80,14 @@ fn set(item: &mut Item, path: &[String], v: toml_edit::Value) -> Result<(), Stri
         .as_table_like_mut()
         .ok_or_else(|| format!("`{first}` sits inside a value"))?;
     if rest.is_empty() {
-        let mut v = v;
-        if let Some(old) = table.get(first).and_then(Item::as_value) {
-            *v.decor_mut() = old.decor().clone();
+        // In place, so the key keeps the comment lines above it as well as its value's decor.
+        if let Some(old) = table.get_mut(first).and_then(Item::as_value_mut) {
+            let decor = old.decor().clone();
+            *old = v;
+            *old.decor_mut() = decor;
+        } else {
+            table.insert(first, Item::Value(v));
         }
-        table.insert(first, Item::Value(v));
         return Ok(());
     }
     if table.get(first).is_none() {

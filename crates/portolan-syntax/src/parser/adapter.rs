@@ -101,8 +101,13 @@ impl Parser<'_> {
                 self.expect(K::Semi)?;
                 Ok(AdapterItem::Members(start.to(self.prev_span())))
             }
+            "planned" => {
+                self.bump();
+                self.expect(K::Semi)?;
+                Ok(AdapterItem::Planned(start.to(self.prev_span())))
+            }
             _ => Err(self.error_expected(
-                "`lang`, `module`, `vendor`, `params`, `secrets`, `facts`, `provides` or `members`",
+                "`lang`, `module`, `vendor`, `params`, `secrets`, `facts`, `provides`, `members` or `planned`",
             )),
         }
     }

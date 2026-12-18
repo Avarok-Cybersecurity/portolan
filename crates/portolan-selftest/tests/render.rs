@@ -85,8 +85,8 @@ fn keys_mode_leaves_everything_it_does_not_own() {
         "{wrangler}"
     );
     assert!(
-        wrangler.contains("STORAGE_BUCKET = \"shop-production-objects\""),
-        "{wrangler}"
+        wrangler.contains("# The bucket is the profile's: rename it there.\nSTORAGE_BUCKET = \"shop-production-objects\""),
+        "a comment above a re-rendered key survives: {wrangler}"
     );
 }
 
@@ -132,6 +132,8 @@ fn a_profile_change_reaches_every_output_that_uses_it() {
             "file = \"deploy/compose.production.yaml\"".into(),
             "\"env.production.vars.APEX\" = \"environment.apex\"".into(),
             "\"env.production.vars.CSP_CONNECT\" = \"union(provides.csp_connect)\"".into(),
+            "\"env.production.vars.PUBLIC_ORIGIN\" = 'format(\"https://{environment.apex}\")'"
+                .into(),
         ]
     );
 }
@@ -168,4 +170,35 @@ fn bad_specs_are_refused() {
         drift(&t).into_iter().map(|(c, _)| c).collect::<Vec<_>>(),
         vec![Code::BadRenderSpec]
     );
+}
+
+#[test]
+fn string_sources_render_text_and_follow_the_profile() {
+    let file = shop().files["deploy/wrangler.toml"].clone();
+    for line in [
+        "PUBLIC_ORIGIN = \"https://shop.example.com\"",
+        "INDEXED = \"true\"",
+        "RELAY_HOSTS = \"relay1.shop.example.com,relay2.shop.example.com\"",
+    ] {
+        assert!(file.contains(line), "{line}");
+    }
+    for (from, to) in [
+        (
+            "'join(ports.relay.params.hosts, \",\")'",
+            "'join(ports.relay.params, \",\")'",
+        ),
+        ("\"text(environment.indexed)\"", "\"text(privacy.hide)\""),
+        (
+            "'format(\"https://{environment.apex}\")'",
+            "'format(\"https://{environment.nothing}\")'",
+        ),
+        ("\"json(privacy.hide)\"", "\"json(privacy.hide\""),
+    ] {
+        let t = edit(&shop(), "portolan.toml", from, to);
+        assert_eq!(
+            drift(&t).into_iter().map(|(c, _)| c).collect::<Vec<_>>(),
+            vec![Code::BadRenderSpec],
+            "{to}"
+        );
+    }
 }

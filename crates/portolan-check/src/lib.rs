@@ -7,6 +7,7 @@ mod binding_parts;
 pub mod coverage;
 mod profile;
 pub mod ptree;
+mod readiness;
 mod rules;
 mod values;
 
@@ -145,18 +146,27 @@ fn distinct(values: &[(FileId, String, Vec<DeployValue>)], diags: &mut Vec<Diagn
     }
 }
 
+/// `(port, adapter)` for every binding a `shares` may name: its adapter, and each member of a
+/// composite (a relay chain whose first member also serves another port).
 fn ptree_bindings(root: &ptree::PNode) -> Vec<(String, String)> {
     let ports = root
         .get("ports")
         .map(ptree::PNode::entries)
         .unwrap_or_default();
-    ports
-        .iter()
-        .filter(|(_, _, b)| b.get("shares").is_none())
-        .filter_map(|(p, _, b)| {
+    let mut out = Vec::new();
+    for (p, _, b) in ports.iter().filter(|(_, _, b)| b.get("shares").is_none()) {
+        out.extend(
             b.get("adapter")
                 .and_then(ptree::PNode::as_str)
-                .map(|a| (p.clone(), a.to_string()))
-        })
-        .collect()
+                .map(|a| (p.clone(), a.to_string())),
+        );
+        if let Some(ptree::PVal::Array(members)) = b.get("members").map(|m| &m.val) {
+            out.extend(
+                members
+                    .iter()
+                    .filter_map(|m| m.as_str().map(|a| (p.clone(), a.to_string()))),
+            );
+        }
+    }
+    out
 }

@@ -2,6 +2,9 @@
 //! deployment value as a literal, no forbidden module path outside its allowed directories.
 //! Pure: it receives file contents, never paths to open.
 
+pub mod glob;
+mod loopback;
+pub use loopback::is_loopback;
 mod js;
 mod matching;
 mod rust;
